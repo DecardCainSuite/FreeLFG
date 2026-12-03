@@ -509,151 +509,70 @@ local function Build()
     -- footer
     footerText = kit:Text(footer, 12, C.muted); footerText:SetPoint("LEFT", PAD, 0); footerText:SetPoint("RIGHT", -PAD, 0); footerText:SetWordWrap(false)
 
-    -- ======================================================= options
-    local o = pages.options
+    -- ======================================================= options (1.1: a side list inside the Options tab, LibFreeUI 6;
+    -- was two columns and a Profiles tab)
+    local sub = kit:SubNav(pages.options, {
+        { "Options", { { "window", "Window and text" }, { "messages", "Messages" }, { "game", "Game and minimap" }, { "columns", "Columns and filters" } } },
+        { false, { { "profiles", "Profiles" } } },
+    })
     local P = ns.P
     local function Changed() ReapplyFonts(); kit:Refresh() end
-    kit:Caption(o, "Window", LX, 0)
-    kit:SliderRow(o, "Scale", LX, kit:Y(1), COLW, function() return P().scale end,
-        function(v) P().scale = v; ns.ApplyScale(); kit:Refresh() end, { lo = 0.6, hi = 1.6, step = 0.05, min = 0.4, max = 2 })
-    kit:SliderRow(o, "Row height", LX, kit:Y(2), COLW, function() return P().rowHeight end,
-        function(v) P().rowHeight = math.floor(v); kit:Refresh() end, { lo = 14, hi = 34, step = 1, min = 12, max = 40 })
-    kit:FontDropdown(o, "Font", LX, kit:Y(3), COLW, function() return P().font end, function(v) P().font = v; Changed() end)
-    kit:SliderRow(o, "Font size", LX, kit:Y(4), COLW, function() return P().fontSize end,
-        function(v) P().fontSize = math.floor(v); Changed() end, { lo = 9, hi = 18, step = 1, min = 8, max = 24 })
-    kit:OutlineDropdown(o, "Outline", LX, kit:Y(5), COLW, function() return P().outline end, function(v) P().outline = v; Changed() end)
+    local c = kit:Column(sub.pages.window)
+    c:Section("Window")
+    c:Slider("Scale", function() return P().scale end, function(v) P().scale = v; ns.ApplyScale(); kit:Refresh() end, { lo = 0.6, hi = 1.6, step = 0.05, min = 0.4, max = 2 })
+    c:Slider("Row height", function() return P().rowHeight end, function(v) P().rowHeight = math.floor(v); kit:Refresh() end, { lo = 14, hi = 34, step = 1, min = 12, max = 40 })
+    c:Section("Text")
+    c:Font("Font", function() return P().font end, function(v) P().font = v; Changed() end)
+    c:Slider("Font size", function() return P().fontSize end, function(v) P().fontSize = math.floor(v); Changed() end, { lo = 9, hi = 18, step = 1, min = 8, max = 24 })
+    c:Outline("Outline", function() return P().outline end, function(v) P().outline = v; Changed() end)
 
-    kit:Caption(o, "Message to the leader", LX, -214)
-    local tbox = kit:InputBox(o, COLW)
-    tbox:SetPoint("TOPLEFT", LX, -236); kit:Flow(tbox, "TOPLEFT", LX, -236, COLW)
+    c = kit:Column(sub.pages.messages)
+    c:Section("Message to the leader (Msg)")
+    local tbox = c:Input("Message", function() return P().template end, function(t) P().template = t or "" end)
     tbox:SetMaxLetters(200)
-    local prevFS = kit:Hint(o, "", LX, -268, COLW)
-    tbox:SetScript("OnTextChanged", function(s, userInput)
-        if s.syncing or userInput == false then return end
-        P().template = s:GetText() or ""
-        kit:Refresh()
-    end)
-    kit:Hint(o, "Wildcards: {class} {level} {role} {dungeon} {leader} {spec}.  Sent as a whisper to the leader when you click Msg (one per second at most).", LX, -304, COLW)
-    kit:SwitchRow(o, "Short dungeon name when the game has one", LX, -346, COLW, function() return P().shortDungeon end, function(v) P().shortDungeon = v end)
-    local bTplReset = kit:Button(o, "Default message", 130, false, function() P().template = "{class} {level} LFG {dungeon}"; tbox.syncing = true; tbox:SetText(P().template); tbox.syncing = false; kit:Refresh() end)
-    bTplReset:SetPoint("TOPLEFT", LX, -382); kit:Flow(bTplReset, "TOPLEFT", LX, -382)
+    c:Status("Preview", function() return "|cffffffff" .. ns.ExpandTemplate(P().template, ns.SampleRow()) .. "|r" end)
+    c:Hint("Wildcards: {class} {level} {role} {dungeon} {leader} {spec}.  Sent as a whisper to the leader when you click Msg (one per second at most).")
+    c:Switch("Short dungeon name when the game has one", function() return P().shortDungeon end, function(v) P().shortDungeon = v; kit:Refresh() end)
+    c:ButtonRow("Default", { { "Default message", function() P().template = "{class} {level} LFG {dungeon}"; kit:Refresh() end, false, 140 } })
+    c:Section("Custom message start (Custom)")
+    local cbox = c:Input("Start", function() return P().customStart end, function(t) P().customStart = t or "" end)
+    cbox:SetMaxLetters(120)
+    c:Status("Preview", function() return "|cffffffff" .. ns.ExpandTemplate(P().customStart or "", ns.SampleRow()) .. "|r...  you type the rest." end)
+    c:Hint("Custom opens a whisper to the leader with this start.")
 
-    kit:Caption(o, "Game window and minimap", LX, -430)
-    kit:SwitchRow(o, "Side tab on the game's group finder", LX, -452, COLW, function() return P().hookGame end,
-        function(v) P().hookGame = v; ns.UpdateGameButton() end)
-    kit:SwitchRow(o, "Minimap button", LX, -488, COLW, function() return ns.IsMinimapShown == nil or ns.IsMinimapShown() end,
+    c = kit:Column(sub.pages.game)
+    c:Section("Game window and minimap")
+    c:Switch("Side tab on the game's group finder", function() return P().hookGame end, function(v) P().hookGame = v; ns.UpdateGameButton() end)
+    c:Switch("Minimap button", function() return ns.IsMinimapShown == nil or ns.IsMinimapShown() end,
         function(v) if ns.SetMinimapShown then ns.SetMinimapShown(v) end end)
     local function DefCatItems()
         local out = { { key = "AUTO", label = "Dungeons (automatic)" } }
-        for _, c in ipairs(ns.Categories()) do out[#out + 1] = { key = c.id, label = c.name } end
+        for _, ct in ipairs(ns.Categories()) do out[#out + 1] = { key = ct.id, label = ct.name } end
         return out
     end
-    kit:Dropdown(o, "Default category", LX, -524, COLW, DefCatItems, function() return P().category end,
-        function(v) P().category = v; ns.cat = nil; kit:Refresh() end)
+    c:Dropdown("Default category", DefCatItems, function() return P().category end, function(v) P().category = v; ns.cat = nil; kit:Refresh() end)
 
-    kit:Caption(o, "Columns", RX, 0)
-    for i, c in ipairs(COLS) do
-        kit:SwitchRow(o, (c.key == "actions") and "Actions (Msg, Custom, Invite)" or ((c.key == "level") and "Leader level" or c.label), RX, kit:Y(i), COLW,
-            function() return P().columns[c.key] end,
-            function(v) P().columns[c.key] = v; kit:Refresh() end)
+    c = kit:Column(sub.pages.columns)
+    c:Section("Columns")
+    for _, col in ipairs(COLS) do
+        c:Switch((col.key == "actions") and "Actions (Msg, Custom, Invite)" or ((col.key == "level") and "Leader level" or col.label),
+            function() return P().columns[col.key] end, function(v) P().columns[col.key] = v; kit:Refresh() end)
     end
-    kit:Caption(o, "Saved filters", RX, -358)
-    local bRestore = kit:Button(o, "Restore the default filters", 200, false, function() ns.RestoreFilters(); kit:Refresh() end)
-    bRestore:SetPoint("TOPLEFT", RX, -380); kit:Flow(bRestore, "TOPLEFT", RX, -380)
-    kit:Hint(o, "Filters are saved in your profile. Write them in the Browse tab, then press Save filter.", RX, -416, COLW)
-
-    kit:Caption(o, "Custom message start", RX, -458)
-    local cbox = kit:InputBox(o, COLW)
-    cbox:SetPoint("TOPLEFT", RX, -480); kit:Flow(cbox, "TOPLEFT", RX, -480, COLW)
-    cbox:SetMaxLetters(120)
-    cbox:SetScript("OnTextChanged", function(s, userInput)
-        if s.syncing or userInput == false then return end
-        P().customStart = s:GetText() or ""
-        kit:Refresh()
-    end)
-    local cprev = kit:Hint(o, "", RX, -512, COLW)
-    kit:OnRefresh(function()
-        if not cbox:HasFocus() and (cbox:GetText() or "") ~= (P().customStart or "") then
-            cbox.syncing = true; cbox:SetText(P().customStart or ""); cbox.syncing = false
-        end
-        cprev:SetText("Custom opens a whisper to the leader: |cffffffff" .. ns.ExpandTemplate(P().customStart or "", ns.SampleRow()) .. "|r...  you type the rest.")
-    end)
-
-    kit:OnRefresh(function()
-        if not tbox:HasFocus() and (tbox:GetText() or "") ~= (P().template or "") then
-            tbox.syncing = true; tbox:SetText(P().template or ""); tbox.syncing = false
-        end
-        prevFS:SetText("Preview: |cffffffff" .. ns.ExpandTemplate(P().template, ns.SampleRow()) .. "|r")
-    end)
+    c:Section("Saved filters")
+    c:ButtonRow("Default filters", { { "Restore the default filters", function() ns.RestoreFilters(); kit:Refresh() end, false, 200 } })
+    c:Hint("Filters are saved in your profile. Write them in the Browse tab, then press Save filter.")
 
     -- ======================================================= profiles
-    local pp = pages.profiles
     local PM = function() return ns.profiles end
-    local function profileItems(exceptCurrent)
-        local out = {}
-        local m = PM()
-        if not m then return out end
-        for _, name in ipairs(m:List()) do
-            if not (exceptCurrent and name == m:Current()) then
-                local n = m:Users(name)
-                out[#out + 1] = { key = name, label = name .. (n > 0 and ("  (" .. n .. " char.)") or "") }
-            end
-        end
-        return out
-    end
     local function Switched() offset = 0; ns.cat = nil; ns.SetFilter(P().filter); ReapplyFonts(); ns.ApplyScale(); kit:Refresh() end
-    kit:Caption(pp, "Profile", LX, 0)
-    kit:Dropdown(pp, "This character", LX, kit:Y(1), COLW, function() return profileItems(false) end,
-        function() return PM() and PM():Current() end, function(v) if PM() then PM():Set(v); Switched() end end)
-    kit:Label(pp, "New profile", LX, kit:Y(2) - 5)
-    local newBox = kit:InputBox(pp, COLW - 120 - 2 * 76)
-    newBox:SetPoint("TOPLEFT", LX + 120, kit:Y(2)); kit:Flow(newBox, "TOPLEFT", LX + 120, kit:Y(2), COLW - 120 - 2 * 76)
+    c = kit:ProfilesPage(sub.pages.profiles, { mgr = PM, title = "Free LFG", switched = Switched })
+    c:Section("New profile")
+    local newBox = c:Input("Name", function() return "" end, function() end)
     local function newName() local t = (newBox:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", ""); return t ~= "" and t or nil end
-    local bNew = kit:Button(pp, "Empty", 72, false, function()
-        local n = newName(); if not n or not PM() then return end
-        newBox:SetText(""); newBox:ClearFocus(); PM():Set(n); Switched()
-    end)
-    bNew:SetPoint("LEFT", newBox, "RIGHT", 4, 0)
-    local bDup = kit:Button(pp, "Copy", 72, true, function()
-        local n = newName(); if not n or not PM() then return end
-        newBox:SetText(""); newBox:ClearFocus(); PM():Set(n, PM():Current()); Switched()
-    end)
-    bDup:SetPoint("LEFT", bNew, "RIGHT", 4, 0)
-    kit:Dropdown(pp, "Copy settings", LX, kit:Y(3), COLW, function() return profileItems(true) end,
-        function() return "from another profile..." end, function(v) if PM() then PM():CopyFrom(v); Switched() end end)
-    kit:Dropdown(pp, "Delete", LX, kit:Y(4), COLW, function() return profileItems(true) end,
-        function() return "choose a profile..." end, function(v) if PM() then PM():Delete(v); kit:Refresh() end end)
-    kit:Label(pp, "Current profile", LX, kit:Y(5) - 5)
-    local bReset
-    bReset = kit:Button(pp, "Reset to defaults", 150, false, function()
-        local now = GetTime and GetTime() or 0
-        if bReset.armed and now - bReset.armed < 4 then
-            bReset.armed = nil; bReset.label:SetText("Reset to defaults")
-            if PM() then PM():Reset(); Switched() end
-        else
-            bReset.armed = now; bReset.label:SetText("Click again")
-        end
-    end)
-    bReset:SetPoint("TOPLEFT", LX + 120, kit:Y(5))
-    kit:OnRefresh(function() bReset.armed = nil; bReset.label:SetText("Reset to defaults") end)
-    kit:Hint(pp, "Each character has its own profile by default. \"Copy\" starts the new profile from the current one.", LX, kit:Y(6) + 4, COLW)
-    local LFP = LibStub and LibStub("LibFreeProfiles-1.0", true)
-    kit:Caption(pp, "Share", RX, 0)
-    local bExp = kit:Button(pp, "Export profile", 150, false, function()
-        if LFP and PM() then LFP:ShowExport("Export Free LFG profile: " .. PM():Current(), PM():Export()) end
-    end)
-    bExp:SetPoint("TOPLEFT", RX, kit:Y(1)); kit:Flow(bExp, "TOPLEFT", RX, kit:Y(1))
-    local bImp = kit:Button(pp, "Import profile", 150, false, function()
-        if LFP and PM() then
-            LFP:ShowImport("Import a Free LFG profile", "Imported", function(text, name)
-                local ok, res = PM():Import(text, name)
-                if ok then Switched() end
-                return ok, res
-            end)
-        end
-    end)
-    bImp:SetPoint("LEFT", bExp, "RIGHT", 8, 0)
-    kit:Hint(pp, "Export gives one line of text to paste on another character or account. Import creates a profile from such a text and selects it.", RX, kit:Y(2), COLW)
+    c:ButtonRow("Create", {
+        { "Empty", function() local n = newName(); if n and PM() then newBox:SetText(""); newBox:ClearFocus(); PM():Set(n); Switched() end end, false, 90 },
+        { "Copy of this one", function() local n = newName(); if n and PM() then newBox:SetText(""); newBox:ClearFocus(); PM():Set(n, PM():Current()); Switched() end end, true, 150 } })
+    c:Hint("Each character has its own profile by default. \"Copy of this one\" starts the new profile from the current one.")
 
     -- resize grip (free-standing window only; inside Free Hub the hub sets the size)
     local grip = CreateFrame("Button", nil, frame)
@@ -668,7 +587,8 @@ local function Build()
     frame:HookScript("OnShow", function() ns.ApplyScale(); if ns.P() then ns.ReadResults() end end)
 end
 
-kit.o.tabs = { { "browse", "Browse" }, { "options", "Options" }, { "profiles", "Profiles" } }
+-- kit.o.tabs = { { "browse", "Browse" }, { "options", "Options" }, { "profiles", "Profiles" } }
+kit.o.tabs = { { "browse", "Browse" }, { "options", "Options" } }   -- 1.1: Profiles inside Options (side list)
 
 local function DoBuild() if not kit.frame then Build() end end
 

@@ -1,5 +1,6 @@
 ## Free LFG 1.0.21
 
+- **Options tab**: a side list (window and text, messages, game and minimap, columns and filters, profiles), one column, every control aligned. Profiles moved into it.
 - Profiles: a character whose realm the game never gives (seen on this server) keeps its own profile.
 - Next to the Msg / Custom / Invite buttons, the table now shows when you last whispered that leader: "42s ago", then "3m 07s ago", "14m ago", "1h05 ago". It counts Msg and any whisper you send yourself (Custom included), ticks every second, and is kept across /reload for 3 hours.
 - The group tooltip shows the same line ("Already whispered ... ago") under your message.
