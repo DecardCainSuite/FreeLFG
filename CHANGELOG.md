@@ -1,3 +1,7 @@
+## Free LFG 1.1.1
+
+- **Create tab**: choose the category (Dungeons, Quests & Zones, Custom…) and "Activities at my level" or "All activities" as in Browse; Tick all / Clear, the number ticked, activities in as many columns as the window allows.
+
 ## Free LFG 1.1.0
 
 - **Channels tab**: the group searches posted in chat channels ("LFM DM need heal") in a table: age, channel, who, dungeon, roles asked, message, with Msg / Custom to answer (names with a space work). One line per poster, kept 15 minutes; filter box and Clear list.

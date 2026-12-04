@@ -43,7 +43,7 @@ end
 function ns.ListMyGroup(ids, comment)
     local lfg = L()
     if not (lfg and lfg.CreateListing) then return false, "Listing a group is not available on this client." end
-    if #ids == 0 then return false, "Tick at least one activity." end
+    if #ids == 0 then return false, "Tick at least one activity (for a custom group: choose the Custom category and tick its activity)." end
     if IsInGroup and IsInGroup() and UnitIsGroupLeader and not UnitIsGroupLeader("player") then return false, "Only the group leader can list the group." end
     comment = tostring(comment or "")
     local edit = ns.ActiveListing() and lfg.UpdateListing or lfg.CreateListing
@@ -79,7 +79,28 @@ end
 function ns.BuildCreatePage(kit, p, C)
     local PAD = kit.PAD
     local status = kit:Text(p, 12, C.dim); status:SetPoint("TOPLEFT", PAD + 2, -12); status:SetPoint("TOPRIGHT", -PAD, -12); status:SetJustifyH("LEFT")
-    kit:Caption(p, "Activities (at your level, in the current category)", PAD, -40)
+    -- 1.1.0: category (Dungeons, Quests & Zones, Custom…) and "at my level / all" as in the Browse tab
+    local function CatItems()
+        local out = {}
+        for _, c in ipairs(ns.Categories()) do out[#out + 1] = { key = c.id, label = c.name } end
+        if #out == 0 then out[1] = { key = 0, label = "No category" } end
+        return out
+    end
+    local function Cat() if not ns.createCat then ns.createCat = ns.CurrentCategory and ns.CurrentCategory() end return ns.createCat end
+    local catDD = kit:Dropdown(p, nil, PAD, -36, 190, CatItems, function() return Cat() or 0 end,
+        function(v) if v ~= ns.createCat then ns.createCat = v; ns.createSel = {} end; kit:Refresh() end, 0)
+    catDD:ClearAllPoints(); catDD:SetPoint("TOPLEFT", PAD, -36); if kit.flow then kit.flow[#kit.flow] = nil end
+    local modeDD = kit:Dropdown(p, nil, PAD + 200, -36, 210,
+        { { key = "level", label = "Activities at my level" }, { key = "all", label = "All activities" } },
+        function() return ns.createAll and "all" or "level" end,
+        function(v) ns.createAll = (v == "all"); kit:Refresh() end, 0)
+    modeDD:ClearAllPoints(); modeDD:SetPoint("TOPLEFT", PAD + 200, -36); if kit.flow then kit.flow[#kit.flow] = nil end
+    local function Visible() return ns.Activities(Cat(), not ns.createAll) end
+    local allB = kit:Button(p, "Tick all", 80, false, function() for _, a in ipairs(Visible()) do ns.createSel[a.id] = true end; kit:Refresh() end)
+    allB:SetHeight(24); allB:SetPoint("TOPLEFT", PAD + 420, -37)
+    local noneB = kit:Button(p, "Clear", 70, false, function() ns.createSel = {}; kit:Refresh() end)
+    noneB:SetHeight(24); noneB:SetPoint("LEFT", allB, "RIGHT", 6, 0)
+    local picked = kit:Text(p, 12, C.dim); picked:SetPoint("LEFT", noneB, "RIGHT", 12, 0)
     local rows = {}
     local cbox = kit:InputBox(p, 420); cbox:SetMaxLetters(127)
     local ctip = kit:Text(p, 11, C.muted); ctip:SetText("Comment shown to the players who search")
@@ -98,7 +119,8 @@ function ns.BuildCreatePage(kit, p, C)
     local function Row(i)
         local r = rows[i]
         if r then return r end
-        r = CreateFrame("Button", nil, p); r:SetSize(300, 20)
+        r = CreateFrame("Button", nil, p); r:SetSize(310, 20)
+        r.hl = r:CreateTexture(nil, "HIGHLIGHT"); r.hl:SetAllPoints(); r.hl:SetColorTexture(1, 1, 1, 0.06)
         r.box = kit:Fill(r, C.control); r.box:SetSize(14, 14); r.box:SetPoint("LEFT", 2, 0)
         r.tick = kit:Fill(r, C.accent); r.tick:SetSize(8, 8); r.tick:SetPoint("CENTER", r.box, "CENTER")
         r.t = kit:Text(r, 12, C.text); r.t:SetPoint("LEFT", r.box, "RIGHT", 8, 0); r.t:SetWidth(270); r.t:SetJustifyH("LEFT"); r.t:SetWordWrap(false)
@@ -110,18 +132,20 @@ function ns.BuildCreatePage(kit, p, C)
         local act = ns.ActiveListing()
         status:SetText(act and "|cff73d980Your group is listed.|r Change the activities or the comment and press List my group to update it."
             or "Your group is not listed. Tick the activities, write a comment, then List my group.")
-        local acts = ns.Activities(ns.CurrentCategory and ns.CurrentCategory(), true)
+        local acts = Visible()
         for _, r in ipairs(rows) do r:Hide() end
-        local per = 12
-        for i = 1, math.min(#acts, 24) do
+        picked:SetText(#ns.SelectedIDs(ns.createSel) .. " ticked")
+        local cols = math.max(1, math.floor(((p:GetWidth() or 960) - 2 * PAD) / 320))
+        local per = math.max(8, math.ceil(math.min(#acts, cols * 16) / cols))
+        for i = 1, math.min(#acts, cols * per) do
             local a, r = acts[i], Row(i)
             r.id = a.id
             r.t:SetText(a.name .. (a.range and a.range ~= "" and ("  |cff808590" .. a.range .. "|r") or ""))
             r.tick:SetShown(ns.createSel[a.id] and true or false)
             local col, row = math.floor((i - 1) / per), (i - 1) % per
-            r:ClearAllPoints(); r:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + col * 320, -60 - row * 22); r:Show()
+            r:ClearAllPoints(); r:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + col * 320, -74 - row * 22); r:Show()
         end
-        local y = -60 - math.min(math.max(#acts, 1), per) * 22 - 16
+        local y = -74 - math.min(math.max(#acts, 1), per) * 22 - 16
         if not cbox:HasFocus() then cbox:SetText(ns.createComment or "") end
         cbox:ClearAllPoints(); cbox:SetPoint("TOPLEFT", p, "TOPLEFT", PAD, y)
         ctip:ClearAllPoints(); ctip:SetPoint("TOPLEFT", cbox, "BOTTOMLEFT", 2, -3)
