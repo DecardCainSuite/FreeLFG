@@ -1,5 +1,7 @@
 ## Free LFG 1.1.1
 
+- **Profiles under your full name**: names have a space on this server and the game gave the first name only, so two characters with the same first name (Decard Exe, Decard Cainn) shared their profile. Each character is now known by its full name and takes over the profile it had (its own copy when it was its old personal profile).
+- **Windows in combat**: the options window closes when a fight starts and opens again when it ends (open in a fight, it could not be closed and Escape only emptied it).
 - **Create tab**: choose the category (Dungeons, Quests & Zones, Custom…) and "Activities at my level" or "All activities" as in Browse; Tick all / Clear, the number ticked, activities in as many columns as the window allows.
 
 ## Free LFG 1.1.0
