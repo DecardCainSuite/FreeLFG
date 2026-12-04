@@ -623,6 +623,7 @@ local function Build()
     c:Outline("Outline", function() return P().outline end, function(v) P().outline = v; Changed() end)
 
     if pages.posts then BuildPosts(pages.posts) end
+    if pages.create then ns.BuildCreatePage(kit, pages.create, C) end
     c = kit:Column(sub.pages.posts)
     local function PS(k) return function() return ns.PostSetting(k) end end
     local function PW(k) return function(v) P()[k] = v; kit:Refresh() end end
@@ -701,7 +702,7 @@ local function Build()
 end
 
 -- kit.o.tabs = { { "browse", "Browse" }, { "options", "Options" }, { "profiles", "Profiles" } }
-kit.o.tabs = { { "browse", "Browse" }, { "posts", "Channels" }, { "options", "Options" } }   -- 1.1 (Channels: posts in chat channels): Profiles inside Options (side list)
+kit.o.tabs = { { "browse", "Browse" }, { "posts", "Channels" }, { "create", "Create" }, { "options", "Options" } }   -- 1.1 (Channels: posts in chat channels): Profiles inside Options (side list)
 
 local function DoBuild() if not kit.frame then Build() end end
 

@@ -846,6 +846,8 @@ SlashCmdList.FREELFG = function(msg)
     if msg == "help" or msg == "?" then
         ns.Print("/flfg = open the table. Use its Refresh button to search (the game only allows a search from a click).")
         ns.Print("Filter examples: (heal >= 1 or tank >= 1) and dps <= 1   |   dps in 1..2   |   dungeon:\"razor\"")
+    elseif msg == "api" then
+        if ns.PrintLFGApi then ns.PrintLFGApi() end
     elseif msg == "tabs" then
         if ns.DebugTabs then ns.DebugTabs() end
     elseif msg == "members" then

@@ -1,6 +1,7 @@
 ## Free LFG 1.1.0
 
 - **Channels tab**: the group searches posted in chat channels ("LFM DM need heal") in a table: age, channel, who, dungeon, roles asked, message, with Msg / Custom to answer (names with a space work). One line per poster, kept 15 minutes; filter box and Clear list.
+- **Create tab**: list your own group in the group finder: tick the activities, write a comment, List my group; Remove listing takes it down. `/flfg api` prints the group finder functions of this client (if the game does not accept the listing).
 - **Options › Channel posts**: the channels listened to (all public channels by default), the words of a group search, the short names of each dungeon (dm, vc, sfk, sm, cath…), only posts naming a known dungeon, how long they stay.
 
 ## Free LFG 1.0.21
