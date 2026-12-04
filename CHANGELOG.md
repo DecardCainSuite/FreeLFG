@@ -1,3 +1,8 @@
+## Free LFG 1.1.0
+
+- **Channels tab**: the group searches posted in chat channels ("LFM DM need heal") in a table: age, channel, who, dungeon, roles asked, message, with Msg / Custom to answer (names with a space work). One line per poster, kept 15 minutes; filter box and Clear list.
+- **Options › Channel posts**: the channels listened to (all public channels by default), the words of a group search, the short names of each dungeon (dm, vc, sfk, sm, cath…), only posts naming a known dungeon, how long they stay.
+
 ## Free LFG 1.0.21
 
 - **Options tab**: a side list (window and text, messages, game and minimap, columns and filters, profiles), one column, every control aligned. Profiles moved into it.

@@ -129,6 +129,102 @@ local function RowTooltip(r)
 end
 
 -- ------------------------------------------------------------ build
+-- ------------------------------------------------------------ Channels tab (1.1): group searches posted in chat channels
+local function BuildPosts(p)
+    local PAD = kit.PAD
+    local ROWH = 22
+    local hint = kit:Text(p, 11, C.muted); hint:SetPoint("TOPLEFT", PAD + 2, -12); hint:SetPoint("TOPRIGHT", -PAD, -12)
+    hint:SetJustifyH("LEFT"); hint:SetWordWrap(false)
+    local search = kit:InputBox(p, 220); search:SetPoint("TOPLEFT", PAD, -32)
+    local sph = kit:Text(search, 12, C.muted); sph:SetPoint("LEFT", 8, 0); sph:SetText("Filter: dungeon, name, word…")
+    search:SetScript("OnTextChanged", function(s) sph:SetShown(s:GetText() == ""); kit:Refresh() end)
+    local clear = MiniButton(p, "Clear list", 80, function() wipe(ns.posts); kit:Refresh() end)
+    clear:SetHeight(22); clear:SetPoint("LEFT", search, "RIGHT", 8, 0)
+    local count = kit:Text(p, 12, C.dim); count:SetPoint("LEFT", clear, "RIGHT", 12, 0)
+    local COLS = { { "age", "Age", 44 }, { "channel", "Channel", 110 }, { "author", "Who", 130 }, { "dungeon", "Dungeon", 150 },
+                   { "roles", "Asks", 70 }, { "text", "Message", 0 }, { "act", "", 120 } }
+    local head = CreateFrame("Frame", nil, p); head:SetHeight(18)
+    head:SetPoint("TOPLEFT", PAD, -64); head:SetPoint("TOPRIGHT", -PAD, -64)
+    local heads = {}
+    for i, c in ipairs(COLS) do heads[i] = kit:Text(head, 11, C.accent); heads[i]:SetText(c[2]:upper()); heads[i]:SetJustifyH("LEFT") end
+    local rows = {}
+    local function Layout(parent, cells)
+        local total = parent:GetWidth() or 600
+        local fixed = 0
+        for _, c in ipairs(COLS) do fixed = fixed + c[3] + 6 end
+        local x = 4
+        for i, c in ipairs(COLS) do
+            local w = c[3] > 0 and c[3] or math.max(80, total - fixed - 8)
+            cells[i]:ClearAllPoints(); cells[i]:SetPoint("LEFT", parent, "LEFT", x, 0); cells[i]:SetWidth(w)
+            x = x + w + 6
+        end
+    end
+    local function Row(i)
+        local r = rows[i]
+        if r then return r end
+        r = CreateFrame("Frame", nil, p); r:SetHeight(ROWH)
+        r.bg = kit:Fill(r, i % 2 == 0 and C.panel or C.bg); r.bg:SetAllPoints()
+        r.cells = {}
+        for k = 1, #COLS - 1 do r.cells[k] = kit:Text(r, 12, C.text); r.cells[k]:SetJustifyH("LEFT"); r.cells[k]:SetWordWrap(false) end
+        local act = CreateFrame("Frame", nil, r); act:SetHeight(ROWH); r.cells[#COLS] = act
+        r.msg = MiniButton(act, "Msg", 52, function() if r.post then
+            local ok, why = ns.Whisper(ns.PostRow(r.post)); if not ok and why ~= "wait" then ns.Print(why) end end end)
+        r.msg:SetPoint("LEFT", 0, 0); r.msg.tip = "Whisper your Msg template to the poster."
+        r.custom = MiniButton(act, "Custom", 60, function() if r.post then ns.CustomWhisper(ns.PostRow(r.post)) end end)
+        r.custom:SetPoint("LEFT", r.msg, "RIGHT", 4, 0); r.custom.tip = "Open a whisper to the poster, you type the rest."
+        r:EnableMouse(true)
+        r:SetScript("OnEnter", function(s) if s.post then GameTooltip:SetOwner(s, "ANCHOR_CURSOR"); GameTooltip:AddLine(s.post.author, 1, 1, 1)
+            GameTooltip:AddLine(s.post.text, 0.85, 0.85, 0.85, true); GameTooltip:Show() end end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        rows[i] = r
+        return r
+    end
+    local function Draw()
+        local now = GetTime and GetTime() or 0
+        ns.PurgePosts(now, ns.PostSetting("postKeep"))
+        local chans = ns.PostSetting("postChannels")
+        hint:SetText("Group searches posted in " .. (chans ~= "" and ("channels: " .. chans) or "every public channel")
+            .. ". Words, channels and dungeon names: Options › Channel posts.")
+        local q = (search:GetText() or ""):lower()
+        local list = {}
+        for _, post in ipairs(ns.posts) do
+            local hay = (post.author .. " " .. (post.dungeon or "") .. " " .. post.text .. " " .. post.channel):lower()
+            if q == "" or hay:find(q, 1, true) then list[#list + 1] = post end
+        end
+        count:SetText(#list .. " / " .. #ns.posts)
+        Layout(head, heads)
+        local maxRows = math.max(1, math.floor(((p:GetHeight() or 400) - 90) / ROWH))
+        for _, r in ipairs(rows) do r:Hide() end
+        for i = 1, math.min(#list, maxRows) do
+            local post, r = list[i], Row(i)
+            r.post = post
+            r:ClearAllPoints(); r:SetPoint("TOPLEFT", PAD, -84 - (i - 1) * ROWH); r:SetPoint("TOPRIGHT", -PAD, -84 - (i - 1) * ROWH)
+            Layout(r, r.cells)
+            local age = math.floor((now - (post.time or now)) / 60)
+            r.cells[1]:SetText(age < 1 and "now" or (age .. " min"))
+            r.cells[2]:SetText(post.channel); r.cells[2]:SetTextColor(unpack(C.dim))
+            r.cells[3]:SetText(ns.Short(post.author))
+            r.cells[4]:SetText(post.dungeon or "?"); r.cells[4]:SetTextColor(unpack(post.dungeon and C.text or C.muted))
+            local asks = {}
+            if post.tank then asks[#asks + 1] = "|cff73adffTank|r" end
+            if post.heal then asks[#asks + 1] = "|cff73e680Heal|r" end
+            if post.dps then asks[#asks + 1] = "|cffff806bDPS|r" end
+            r.cells[5]:SetText(#asks > 0 and table.concat(asks, " ") or (post.lfm and "LFM" or "LFG"))
+            r.cells[6]:SetText(post.text)
+            r:Show()
+        end
+    end
+    kit:OnRefresh(function() if p:IsVisible() then pcall(Draw) end end)
+    p:HookScript("OnShow", function() pcall(Draw) end)
+    local pending = false
+    ns.OnPostsChanged = function()
+        if pending or not p:IsVisible() then return end
+        pending = true
+        C_Timer.After(0.5, function() pending = false; if p:IsVisible() then pcall(Draw) end end)
+    end
+    C_Timer.NewTicker(15, function() if p:IsVisible() then pcall(Draw) end end)
+end
+
 local function Build()
     local pages, footer = kit:Build()
     frame = kit.frame
@@ -512,7 +608,7 @@ local function Build()
     -- ======================================================= options (1.1: a side list inside the Options tab, LibFreeUI 6;
     -- was two columns and a Profiles tab)
     local sub = kit:SubNav(pages.options, {
-        { "Options", { { "window", "Window and text" }, { "messages", "Messages" }, { "game", "Game and minimap" }, { "columns", "Columns and filters" } } },
+        { "Options", { { "window", "Window and text" }, { "messages", "Messages" }, { "game", "Game and minimap" }, { "columns", "Columns and filters" }, { "posts", "Channel posts" } } },
         { false, { { "profiles", "Profiles" } } },
     })
     local P = ns.P
@@ -526,6 +622,23 @@ local function Build()
     c:Slider("Font size", function() return P().fontSize end, function(v) P().fontSize = math.floor(v); Changed() end, { lo = 9, hi = 18, step = 1, min = 8, max = 24 })
     c:Outline("Outline", function() return P().outline end, function(v) P().outline = v; Changed() end)
 
+    if pages.posts then BuildPosts(pages.posts) end
+    c = kit:Column(sub.pages.posts)
+    local function PS(k) return function() return ns.PostSetting(k) end end
+    local function PW(k) return function(v) P()[k] = v; kit:Refresh() end end
+    c:Section("Channels listened to")
+    c:Input("Channels", PS("postChannels"), PW("postChannels"))
+    c:Hint("Names separated by commas; part of a name is enough (\"trade, lookingfor, cain\"). Empty = every public channel.")
+    c:Section("Words of a group search")
+    local kw = c:Input("Words", PS("postKeywords"), PW("postKeywords")); kw:SetMaxLetters(400)
+    c:Hint("A message with one of these words (commas between them) is a group search.")
+    c:Section("Dungeon names")
+    local sy = c:Input("Synonyms", PS("postSynonyms"), PW("postSynonyms")); sy:SetMaxLetters(2000)
+    c:Hint("Dungeon = its short names, then a semicolon: \"The Deadmines = dm, vc; Scarlet Monastery = sm, cath\". The first match names the dungeon.")
+    c:ButtonRow("Default", { { "Default words and names", function() P().postKeywords = nil; P().postSynonyms = nil; kit:Refresh() end, false, 200 } })
+    c:Section("List")
+    c:Switch("Only posts naming a known dungeon", PS("postOnlyKnown"), PW("postOnlyKnown"))
+    c:Slider("Keep (minutes)", PS("postKeep"), PW("postKeep"), { lo = 1, hi = 60, step = 1 })
     c = kit:Column(sub.pages.messages)
     c:Section("Message to the leader (Msg)")
     local tbox = c:Input("Message", function() return P().template end, function(t) P().template = t or "" end)
@@ -588,7 +701,7 @@ local function Build()
 end
 
 -- kit.o.tabs = { { "browse", "Browse" }, { "options", "Options" }, { "profiles", "Profiles" } }
-kit.o.tabs = { { "browse", "Browse" }, { "options", "Options" } }   -- 1.1: Profiles inside Options (side list)
+kit.o.tabs = { { "browse", "Browse" }, { "posts", "Channels" }, { "options", "Options" } }   -- 1.1 (Channels: posts in chat channels): Profiles inside Options (side list)
 
 local function DoBuild() if not kit.frame then Build() end end
 

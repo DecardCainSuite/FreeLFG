@@ -19,6 +19,7 @@ Libs\LibFreeUI-1.0\LibFreeUI-1.0.lua
 
 Filter.lua
 Core.lua
+Posts.lua
 Tooltip.lua
 UI.lua
 Minimap.lua
