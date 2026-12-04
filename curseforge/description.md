@@ -52,6 +52,15 @@ The **Msg** button whispers the leader with your template. Default: `{class} {le
 - **Custom** opens a whisper to the leader that already starts with your own beginning (default `{class} {level} `, same wildcards): type the rest and press Enter.
 - **Invite** works for solo players looking for a group (when you are alone or the leader of your group). Groups are contacted with Msg.
 
+## Channels tab
+
+- The group searches posted in chat channels ("LFM DM need heal") in a table: age, channel, who, dungeon, roles asked, message, with Msg / Custom to answer.
+- Choose the channels listened to, the words of a group search and the short names of each dungeon.
+
+## Create tab
+
+- List your own group: tick the activities, write a comment, *List my group*; *Remove listing* takes it down.
+
 ## Options
 
 - Message template and the beginning of the Custom message.
