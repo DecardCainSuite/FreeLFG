@@ -59,7 +59,7 @@ The **Msg** button whispers the leader with your template. Default: `{class} {le
 
 ## Create tab
 
-- List your own group: tick the activities, write a comment, *List my group*; *Remove listing* takes it down.
+- List your own group: choose the category (Dungeons, Quests & Zones, Custom…) and *Activities at my level* or *All activities*, as in Browse; tick the activities (*Tick all* / *Clear*), write a comment, *List my group*; *Remove listing* takes it down.
 
 ## Options
 
