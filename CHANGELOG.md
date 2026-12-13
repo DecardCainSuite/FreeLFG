@@ -1,3 +1,7 @@
+## Free LFG 1.2.1
+
+- **Create tab**: "List my group" no longer triggers a game block (ADDON_ACTION_BLOCKED): the listing is sent straight from the button.
+
 ## Free LFG 1.2.0
 
 - **Whisper button**: a whisper the game refuses no longer makes the next click wait a second.
