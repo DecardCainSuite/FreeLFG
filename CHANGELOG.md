@@ -1,3 +1,8 @@
+## Free LFG 1.2.2
+
+- **Refresh**: the search asks the game only for the activities ticked in the table (one activity showed 30 of 155 groups before).
+- **Invite and Remove listing**: sent straight from the button, as List my group.
+
 ## Free LFG 1.2.1
 
 - **Create tab**: "List my group" no longer triggers a game block (ADDON_ACTION_BLOCKED): the listing is sent straight from the button.

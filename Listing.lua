@@ -64,8 +64,8 @@ end
 function ns.RemoveMyListing()
     local lfg = L()
     if not (lfg and lfg.RemoveListing) then return false, "Not available on this client." end
-    local ok = pcall(lfg.RemoveListing)
-    return ok, ok and nil or "The game refused."
+    lfg.RemoveListing()
+    return true
 end
 
 function ns.PrintLFGApi()
