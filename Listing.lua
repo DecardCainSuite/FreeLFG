@@ -49,10 +49,13 @@ function ns.ListMyGroup(ids, comment)
     -- 1.2.1: the listing is a protected call on this client. It is made straight from the click, without
     -- pcall, wrapper or deferred call in between (a call through them was blocked by the game:
     -- ADDON_ACTION_BLOCKED). Same shape as 1.1.x, first try: list of activities.
+    -- 1.2.1 (2): the game takes one table, createData, whose activity list is the field activityIDs
+    -- (warcraft.wiki.gg: C_LFGList.CreateListing(createData), hardware-event protected).
+    local createData = { activityIDs = ids, isAutoAccept = false, isPrivateGroup = false }
     if ns.ActiveListing() then
-        lfg.UpdateListing(ids)
+        lfg.UpdateListing(createData)
     else
-        lfg.CreateListing(ids)
+        lfg.CreateListing(createData)
     end
     SetComment(comment)
     return true
