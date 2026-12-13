@@ -470,8 +470,13 @@ function ns.Search()
     if not (C_LFGList and C_LFGList.Search) then return false, "The group finder is not available on this client." end
     local cat = ns.CurrentCategory()
     if not cat then return false, "No category to search." end
-    local acts = {}
-    for _, a in ipairs(ns.Activities(cat, ns.P().activityMode ~= "all")) do acts[#acts + 1] = a.id end
+    -- 1.2.2: the activities ticked in the table go to the game, so the game returns only those groups
+    -- (before, the whole category was searched and only the table was narrowed, so a single activity showed 30 of 155).
+    -- With nothing ticked, the category's activities as before.
+    local acts = ns.SelectedIDs(ns.P().activitySel)
+    if #acts == 0 then
+        for _, a in ipairs(ns.Activities(cat, ns.P().activityMode ~= "all")) do acts[#acts + 1] = a.id end
+    end
     local lang = C_LFGList.GetLanguageSearchFilter and Pc(C_LFGList.GetLanguageSearchFilter)
     local attempts = {
         function() return pcall(C_LFGList.Search, cat, 0, 0, nil, false, nil, acts) end,
@@ -756,8 +761,7 @@ function ns.Invite(row)
     lastInv = now
     local inv = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     if not inv then return false, "Cannot invite from here." end
-    local ok = pcall(inv, row.leaderFull)
-    if not ok then return false, "The game refused the invite." end
+    inv(row.leaderFull)
     return true
 end
 
