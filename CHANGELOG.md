@@ -1,3 +1,7 @@
+## Free LFG 1.2.0
+
+- **Whisper button**: a whisper the game refuses no longer makes the next click wait a second.
+
 ## Free LFG 1.1.1
 
 - **Profiles under your full name**: names have a space on this server and the game gave the first name only, so two characters with the same first name (Decard Exe, Decard Cainn) shared their profile. Each character is now known by its full name and takes over the profile it had (its own copy when it was its old personal profile).
