@@ -680,13 +680,14 @@ function ns.Whisper(row)
     if not (row and row.leaderFull) then return false, "No leader name." end
     local now = GetTime and GetTime() or 0
     if now - lastMsg < 1 then return false, "wait" end        -- 1 s anti double click
-    lastMsg = now
     local msg = ns.ExpandTemplate(ns.P().template, row)
     if msg == "" then return false, "The message template is empty." end
     local send = SendChatMessage or (C_ChatInfo and C_ChatInfo.SendChatMessage)
     if not send then return false, "Cannot send messages here." end
     local ok = pcall(send, msg, "WHISPER", nil, row.leaderFull)
     if not ok then return false, "The game refused the whisper." end
+    -- the 1 s guard starts only once a whisper really left: a refused or empty attempt does not block the next click
+    lastMsg = now
     ns.lastSent = { to = row.leaderFull, msg = msg }
     ns.MarkSent(row.leaderFull)
     return true, msg
