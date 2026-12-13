@@ -46,18 +46,16 @@ function ns.ListMyGroup(ids, comment)
     if #ids == 0 then return false, "Tick at least one activity (for a custom group: choose the Custom category and tick its activity)." end
     if IsInGroup and IsInGroup() and UnitIsGroupLeader and not UnitIsGroupLeader("player") then return false, "Only the group leader can list the group." end
     comment = tostring(comment or "")
-    local edit = ns.ActiveListing() and lfg.UpdateListing or lfg.CreateListing
-    local attempts = {
-        function() return pcall(edit, ids) end,                                                  -- Classic style: list of activities
-        function() return pcall(edit, { activityIDs = ids, comment = comment }) end,             -- newer: one table
-        function() return pcall(edit, ids[1], 0, 0, false, false) end,                           -- older: one activity
-    }
-    SetComment(comment)
-    for _, try in ipairs(attempts) do
-        local ok, res = try()
-        if ok and res ~= false then return true end
+    -- 1.2.1: the listing is a protected call on this client. It is made straight from the click, without
+    -- pcall, wrapper or deferred call in between (a call through them was blocked by the game:
+    -- ADDON_ACTION_BLOCKED). Same shape as 1.1.x, first try: list of activities.
+    if ns.ActiveListing() then
+        lfg.UpdateListing(ids)
+    else
+        lfg.CreateListing(ids)
     end
-    return false, "The game did not accept the listing. Type /flfg api and send the result to the author."
+    SetComment(comment)
+    return true
 end
 
 function ns.RemoveMyListing()
