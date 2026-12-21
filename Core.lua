@@ -697,9 +697,15 @@ end
 
 -- ------------------------------------------------------------ actions (direct clicks)
 local lastMsg = 0
+-- true while the game blocks chat messages (encounters, some instances); nil when the call does not exist
+local function ChatLocked()
+    local ok, locked = pcall(function() return C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() end)
+    return ok and locked and true or false
+end
 function ns.Whisper(row)
     if not (row and row.leaderFull) then return false, "No leader name." end
     if issecretvalue and issecretvalue(row.leaderFull) then return false, "The leader's name is hidden by the game." end
+    if ChatLocked() then return false, "Chat is locked by the game right now. Try again later." end
     local now = GetTime and GetTime() or 0
     if now - lastMsg < 1 then return false, "wait" end        -- 1 s anti double click
     local msg = ns.ExpandTemplate(ns.P().template, row)
@@ -721,6 +727,7 @@ end
 function ns.CustomWhisper(row)
     if not (row and row.leaderFull) then return false, "No leader name." end
     if issecretvalue and issecretvalue(row.leaderFull) then return false, "The leader's name is hidden by the game." end
+    if ChatLocked() then return false, "Chat is locked by the game right now. Try again later." end
     local start = ns.ExpandTemplate(ns.P().customStart or "", row)
     if start ~= "" and not start:find(" $") then start = start .. " " end
     local name = row.leaderFull

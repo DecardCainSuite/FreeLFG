@@ -48,6 +48,8 @@ local function FS(size, color, wrap)
     fs:SetTextColor(unpack(color or C.text))
     fs:SetJustifyH("LEFT")
     fs:SetWordWrap(wrap and true or false)
+    -- wrapped text may break inside a long unbroken word (a name, a URL); method guarded for older clients
+    if fs.SetNonSpaceWrap then fs:SetNonSpaceWrap(wrap and true or false) end
     fs:ClearAllPoints()
     fs:SetWidth(0)
     fs:SetAlpha(1)
@@ -63,8 +65,10 @@ local function Tex(color)
     t:Show()
     return t
 end
-local function W(fs) return fs:GetStringWidth() or 0 end
-local function H(fs, min) local h = fs:GetStringHeight() or 0; return math.max(h, min or 0) end
+-- measurements of text that another player wrote can come back as a secret value: treat it as 0
+local function Safe(v) if issecretvalue and issecretvalue(v) then return 0 end; return v or 0 end
+local function W(fs) return Safe(fs:GetStringWidth()) end
+local function H(fs, min) local h = Safe(fs:GetStringHeight()); return math.max(h, min or 0) end
 
 local function AgoText(sec)
     if not sec then return "?" end
