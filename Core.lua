@@ -10,7 +10,16 @@
 
 local ADDON, ns = ...
 local PREFIX = "|cffff8a3dFree LFG|r: "
-function ns.Print(msg) print(PREFIX .. msg) end
+-- lines printed during a fight are held and shown when it ends (the chat frame may refuse them there)
+local printHeld = {}
+local function FlushPrints()
+    for _, line in ipairs(printHeld) do print(PREFIX .. line) end
+    wipe(printHeld)
+end
+function ns.Print(msg)
+    if InCombatLockdown and InCombatLockdown() then printHeld[#printHeld + 1] = msg; return end
+    print(PREFIX .. msg)
+end
 
 local db                       -- saved variables root
 ns.rows = {}                   -- all results as read from the game (see ReadResults)
@@ -625,8 +634,15 @@ function ns.ExpandTemplate(tpl, row)
         if v == nil then return nil end   -- keep unknown wildcards
         return v
     end)
+    -- no "|" (colour and link codes) and no control bytes, whatever a value brought in
+    msg = msg:gsub("|", ""):gsub("%c", "")
     msg = msg:gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
-    if #msg > 255 then msg = msg:sub(1, 255) end
+    if #msg > 255 then
+        -- cut at 255 bytes, stepping back so the cut never splits a UTF-8 character
+        local cut = 255
+        while cut > 0 and msg:byte(cut + 1) >= 0x80 and msg:byte(cut + 1) < 0xC0 do cut = cut - 1 end
+        msg = msg:sub(1, cut)
+    end
     return msg
 end
 
@@ -683,6 +699,7 @@ end
 local lastMsg = 0
 function ns.Whisper(row)
     if not (row and row.leaderFull) then return false, "No leader name." end
+    if issecretvalue and issecretvalue(row.leaderFull) then return false, "The leader's name is hidden by the game." end
     local now = GetTime and GetTime() or 0
     if now - lastMsg < 1 then return false, "wait" end        -- 1 s anti double click
     local msg = ns.ExpandTemplate(ns.P().template, row)
@@ -703,6 +720,7 @@ end
 -- so the whisper target is set directly (not through "/w Name text").
 function ns.CustomWhisper(row)
     if not (row and row.leaderFull) then return false, "No leader name." end
+    if issecretvalue and issecretvalue(row.leaderFull) then return false, "The leader's name is hidden by the game." end
     local start = ns.ExpandTemplate(ns.P().customStart or "", row)
     if start ~= "" and not start:find(" $") then start = start .. " " end
     local name = row.leaderFull
@@ -720,21 +738,8 @@ function ns.CustomWhisper(row)
             return true, start
         end
     end
-    -- 2. open the chat box and set the whisper target by hand
-    local open = ChatFrame_OpenChat or (ChatFrameUtil and ChatFrameUtil.OpenChat)
-    if open and pcall(open, "") then
-        local eb = active()
-        if eb and eb.SetAttribute then
-            eb:SetAttribute("chatType", "WHISPER")
-            eb:SetAttribute("tellTarget", name)
-            local upd = ChatEdit_UpdateHeader or (ChatFrameUtil and ChatFrameUtil.UpdateHeader)
-            if upd then pcall(upd, eb) end
-            if start ~= "" and eb.Insert then eb:Insert(start) end
-            if not ns.informOK then ns.MarkSent(name) end   -- no confirmation event: count the click
-            return true, start
-        end
-    end
-    return false, "Could not open the chat box."
+    -- 2. no hand-written chat attributes (they are the game's box): the player types the whisper himself
+    return false, "The game did not open the whisper. Type /w " .. name .. " yourself."
 end
 
 -- Invite only exists for solo listings that are not mine, when I am alone or leader/assistant of my group.
@@ -784,14 +789,17 @@ for _, e in ipairs({ "LFG_LIST_SEARCH_RESULTS_RECEIVED", "LFG_LIST_SEARCH_RESULT
     pcall(ev.RegisterEvent, ev, e)   -- a name unknown to this client must not break us
 end
 ns.informOK = pcall(ev.RegisterEvent, ev, "CHAT_MSG_WHISPER_INFORM")   -- "To X: ..." = a whisper I sent
+ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:SetScript("OnEvent", function(_, event, arg1, arg2)
+    if event == "PLAYER_REGEN_ENABLED" then FlushPrints(); return end
     if event == "CHAT_MSG_WHISPER_INFORM" then
         if db then pcall(ns.MarkSent, arg2) end
         return
     end
     if event == "ADDON_LOADED" then
         if arg1 ~= ADDON then
-            if arg1 and arg1:find("^Blizzard_GroupFinder") or arg1 == "Blizzard_LookingForGroupUI" then
+            -- Blizzard_LFGUtil: on some builds the group finder frames load from it (HookGameFrame is idempotent)
+            if arg1 and arg1:find("^Blizzard_GroupFinder") or arg1 == "Blizzard_LookingForGroupUI" or arg1 == "Blizzard_LFGUtil" then
                 if ns.HookGameFrame then ns.HookGameFrame() end
             end
             return
@@ -831,7 +839,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
         return
     end
     if event == "LFG_LIST_SEARCH_RESULTS_RECEIVED" then
-        if ns.P() then ns.ReadResults() end
+        ns.dirty = true      -- read on the next frame, with the other result events
         return
     end
     if event == "LFG_LIST_SEARCH_RESULT_UPDATED" or event == "LFG_LIST_AVAILABILITY_UPDATE" or event == "GROUP_ROSTER_UPDATE" then

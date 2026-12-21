@@ -272,8 +272,13 @@ local function Build()
         function(v) ns.ToggleActivity(v); kit:Refresh() end, 0)
     actDD:ClearAllPoints(); actDD:SetPoint("TOPLEFT", PAD + 180, -4); kit.flow[#kit.flow] = nil
 
+    -- rest between searches: 2 s after a search, 6 s after the game refused one
+    local restUntil = 0
     local bRefresh = kit:Button(p, "Refresh", 96, true, function()
+        local now = GetTime and GetTime() or 0
+        if now < restUntil then Status("Wait a moment before the next search.", true) return end
         local ok, why = ns.Search()
+        restUntil = now + ((ok and 2) or 6)
         if ok then Status("Searching...") else Status(why, true) end
     end)
     bRefresh:SetPoint("TOPLEFT", PAD + 440, -3)
