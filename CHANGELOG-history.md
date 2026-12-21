@@ -2,6 +2,12 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free LFG 1.3.0
+
+- **Whispers**: a leader whose name the game hides is no longer whispered to by mistake; a custom whisper the game does not open falls back to opening the chat box and setting the target by hand.
+- **Messages**: colour codes and control characters are removed from the template, and it is cut at 255 bytes without splitting a letter.
+- **Results read at once**: a search result is read as soon as it arrives instead of on the next frame.
+
 ## Free LFG 1.1.1
 
 - **Profiles under your full name**: names have a space on this server and the game gave the first name only, so two characters with the same first name (Decard Exe, Decard Cainn) shared their profile. Each character is now known by its full name and takes over the profile it had (its own copy when it was its old personal profile).

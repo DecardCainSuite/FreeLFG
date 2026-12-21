@@ -1,3 +1,9 @@
+## Free LFG 1.3.0
+
+- **Whispers**: a leader whose name the game hides is no longer whispered to by mistake; a custom whisper the game does not open falls back to opening the chat box and setting the target by hand.
+- **Messages**: colour codes and control characters are removed from the template, and it is cut at 255 bytes without splitting a letter.
+- **Results read at once**: a search result is read as soon as it arrives instead of on the next frame.
+
 ## Free LFG 1.2.2
 
 - **Refresh**: the search asks the game only for the activities ticked in the table (one activity showed 30 of 155 groups before).
