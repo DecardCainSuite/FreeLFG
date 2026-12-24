@@ -1,4 +1,4 @@
-## Unreleased
+## Free LFG 1.3.1
 
 - **Tooltips**: long unbroken words in wrapped tooltip lines can now break; text measurements that come back as secret values are treated as zero.
 - **Whispers**: a whisper is refused with a clear message while the game locks chat, instead of failing silently.

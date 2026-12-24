@@ -2,6 +2,11 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free LFG 1.3.1
+
+- **Tooltips**: long unbroken words in wrapped tooltip lines can now break; text measurements that come back as secret values are treated as zero.
+- **Whispers**: a whisper is refused with a clear message while the game locks chat, instead of failing silently.
+
 ## Free LFG 1.3.0
 
 - **Whispers**: a leader whose name the game hides is no longer whispered to by mistake; a custom whisper the game does not open falls back to opening the chat box and setting the target by hand.
