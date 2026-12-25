@@ -300,7 +300,7 @@ function ns.BuildCreatePage(kit, p, C)
         for _, r in ipairs(rows) do r:Hide() end
         cols = math.max(1, math.floor(((p:GetWidth() or 960) - 2 * PAD) / 320))
         -- as many lines as the window has room for above the choices; the mouse wheel shows the next columns
-        local room = math.max(4, math.min(16, math.floor(((p:GetHeight() or 554) - 74 - 178) / 22)))
+        local room = math.max(4, math.min(16, math.floor(((p:GetHeight() or 554) - 74 - 184) / 22)))
         local per = math.max(math.min(8, room), math.ceil(math.min(#acts, cols * room) / cols))
         total = math.max(1, math.ceil(#acts / per))
         colOff = math.max(0, math.min(colOff, total - cols))
@@ -318,18 +318,18 @@ function ns.BuildCreatePage(kit, p, C)
         local function At(o, x, yy) o:ClearAllPoints(); o:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + x, yy) end
         At(styleL, 2, y - 6); At(styleDD, 70, y); At(voiceL, 262, y - 6); At(voiceDD, 332, y); At(newbie, 500, y - 3)
         newbie.tick:SetShown(opt.newbie and true or false)
-        At(holder, 0, y - 38); At(ctip, 2, y - 89)
+        At(holder, 6, y - 40); At(ctip, 2, y - 96)      -- the frame of the game's box goes 6 px past it
         -- roles: for a solo player; in a group the game uses the role of each member
         local solo = not (IsInGroup and IsInGroup())
         local can = {}
         if UnitGetAvailableRoles then can.tank, can.healer, can.dps = UnitGetAvailableRoles("player") else can.tank, can.healer, can.dps = true, true, true end
-        rolesL:SetShown(solo); At(rolesL, 420, y - 55)
+        rolesL:SetShown(solo); At(rolesL, 430, y - 57)
         for i, t in ipairs(roleT) do
-            At(t, 480 + (i - 1) * 86, y - 52); t:SetShown(solo)
+            At(t, 490 + (i - 1) * 86, y - 54); t:SetShown(solo)
             t.off = not can[t.role]; t:SetAlpha(t.off and 0.35 or 1)
             t.tick:SetShown(opt.roles and opt.roles[t.role] and true or false)
         end
-        At(list, 0, y - 112)
+        At(list, 0, y - 118)
         remove:ClearAllPoints(); remove:SetPoint("LEFT", list, "RIGHT", 8, 0); remove:SetShown(act and true or false)
         msg:ClearAllPoints(); msg:SetPoint("LEFT", act and remove or list, "RIGHT", 14, 0)
 
