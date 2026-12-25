@@ -1,3 +1,10 @@
+## Free LFG 1.4.0
+
+- **Create tab, "List my group"**: no more action blocked by the game when a group is listed. The comment box is now the game's own, shown in the tab: type the comment there and the game sends it with the listing.
+- **Create tab, same choices as the game's window**: play style (required by the game), voice chat, New player friendly, and your roles when you are alone.
+- **Clear answers**: the tab says what is missing before sending (play style, comment, more than 16 activities, group already full) and whether the game accepted the listing.
+- **Create tab**: the list of activities follows the height of the window; the mouse wheel shows the rest.
+
 ## Free LFG 1.3.1
 
 - **Tooltips**: long unbroken words in wrapped tooltip lines can now break; text measurements that come back as secret values are treated as zero.
