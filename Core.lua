@@ -829,7 +829,15 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
     if event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED" then
         if arg1 == ADDON then
             if ns.trying then ns.tryRefused = true
-            else ns.Print("the game refused an action. Use the buttons of the table directly.") end
+            else
+                ns.blockedCount = (ns.blockedCount or 0) + 1
+                -- said once, not once per call: Free Bugs keeps the count
+                local now = GetTime and GetTime() or 0
+                if not ns.blockedSaid or now - ns.blockedSaid > 10 then
+                    ns.blockedSaid = now
+                    ns.Print("the game blocked an action" .. ((type(arg2) == "string" and arg2 ~= "") and (" (" .. arg2 .. ")") or "") .. ".")
+                end
+            end
         end
         return
     end
