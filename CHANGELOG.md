@@ -1,3 +1,7 @@
+## Free LFG 1.4.1
+
+- **Narrower options**: rows, tabs and the side list are tighter, so the options fit in a much smaller Free Hub window.
+
 ## Free LFG 1.4.0
 
 - **Create tab, "List my group"**: no more action blocked by the game when a group is listed. The comment box is now the game's own, shown in the tab: type the comment there and the game sends it with the listing.
