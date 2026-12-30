@@ -1,3 +1,7 @@
+## Free LFG 1.4.3
+
+- **Your own listing** is recognised by your full name (first name and surname), and a leader with the same first name is no longer taken for you.
+
 ## Free LFG 1.4.2
 
 - **Drop-down lists in Free Hub**: clicking a line of an open list works again.

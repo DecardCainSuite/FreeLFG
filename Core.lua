@@ -315,7 +315,18 @@ end
 ns.MemberInfo = MemberInfo
 
 local function InGroup() return IsInGroup and IsInGroup() end
-local function MyName() return UnitName and UnitName("player") end
+local myName
+local function MyName()   -- "First Surname": UnitName gives the first name only, which another player can have too
+    if myName then return myName end
+    local LFP = LibStub and LibStub("LibFreeProfiles-1.0", true)
+    local n = LFP and LFP.FullName and LFP.FullName()
+    if not (n and n:find(" ", 1, true)) and UnitName then
+        local first, surname = UnitName("player")
+        n = (first and surname and surname ~= "") and (first .. " " .. surname) or first
+    end
+    if n and n:find(" ", 1, true) then myName = n end   -- the surname can still be missing while the game loads
+    return n
+end
 
 -- Default order (used when no column is picked, and as the secondary order of every sort):
 -- my own listing, then solo listings if I am in a group (groups otherwise), groups with a slot for my role,
