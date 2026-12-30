@@ -1,3 +1,7 @@
+## Free LFG 1.4.2
+
+- **Drop-down lists in Free Hub**: clicking a line of an open list works again.
+
 ## Free LFG 1.4.1
 
 - **Narrower options**: rows, tabs and the side list are tighter, so the options fit in a much smaller Free Hub window.
