@@ -16,6 +16,8 @@
 4. `images/flfg_4.png` — **Only the dungeons for your level** — Activities at your level or all of them, tick several.
 5. `images/flfg_5.png` — **Right on the game's window** — A Free LFG tab next to the game's own, with the same frame.
 6. `images/flfg_6.png` — **Make it yours** — Columns, font, scale, message template and per-character profiles.
+7. `images/flfg_7.png` — **Groups posted in chat** — LFM and LFG messages of the public channels in one table, with the dungeon and the roles they ask for.
+8. `images/flfg_8.png` — **List your own group** — The same choices as the game's window: activities, play style, voice, roles, comment.
 
 ---
 
