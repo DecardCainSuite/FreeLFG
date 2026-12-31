@@ -381,12 +381,92 @@ local function Build()
         b:SetHeight(HEAD_H - 2)
         b.t = kit:Text(b, 12, C.dim); b.t:SetPoint("LEFT"); b.t:SetWordWrap(false)
         b.key = c.key
+        -- sort: arrow beside the name and orange line under the sorted column; a grey arrow under the mouse on the others
+        b.hl = kit:Fill(b, { 1, 1, 1, 0.07 }); b.hl:SetPoint("TOPLEFT", -5, 0); b.hl:SetPoint("BOTTOMRIGHT", 0, 0); b.hl:Hide()
+        b.line = kit:Fill(b, C.accent, "ARTWORK"); b.line:SetHeight(2); b.line:Hide()
+        b.line:SetPoint("BOTTOMLEFT", -5, -1); b.line:SetPoint("BOTTOMRIGHT", 0, -1)
+        b.arrow = b:CreateTexture(nil, "OVERLAY"); b.arrow:SetSize(10, 10); b.arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
+        b.arrow:SetDesaturated(true); b.arrow:Hide()
+        b.Paint = function(s)
+            local pr = ns.P()
+            local sel, over = pr.sortKey == s.key, s.over and s.key ~= "actions"
+            local up = not sel or pr.sortAsc
+            s.t:SetText(c.label)
+            s.t:SetWidth(0)
+            local room = (s:GetWidth() or 0) - ((sel or over) and 14 or 0)
+            local tw = s.t:GetStringWidth() or 0
+            if tw > room then tw = math.max(8, room); s.t:SetWidth(tw) end
+            s.arrow:ClearAllPoints(); s.arrow:SetPoint("LEFT", s, "LEFT", tw + 4, 0)
+            s.t:SetTextColor(unpack((sel and C.accent) or (over and C.text) or C.dim))
+            s.arrow:SetShown(sel or over or false)
+            s.arrow:SetTexCoord(0, 0.5, up and 1 or 0, up and 0 or 1)      -- the picture points down
+            s.arrow:SetVertexColor(unpack(sel and C.accent or C.muted))
+            s.line:SetShown(sel); s.hl:SetShown(over or false)
+        end
         if c.key ~= "actions" then
             b:SetScript("OnClick", function() ns.SetSort(c.key); offset = 0; kit:Refresh() end)
-            b:SetScript("OnEnter", function(s) if ns.P().sortKey ~= c.key then s.t:SetTextColor(unpack(C.text)) end end)
-            b:SetScript("OnLeave", function(s) if ns.P().sortKey ~= c.key then s.t:SetTextColor(unpack(C.dim)) end end)
+            b:SetScript("OnEnter", function(s)
+                s.over = true; s:Paint()
+                GameTooltip:SetOwner(s, "ANCHOR_TOP")
+                GameTooltip:AddLine(ns.P().sortKey == c.key and "Click to reverse the order" or ("Click to sort by " .. c.label:lower()), 0.85, 0.85, 0.9)
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function(s) s.over = false; s:Paint(); GameTooltip:Hide() end)
         end
         headBtns[c.key] = b
+    end
+
+    -- 1.5.0: a grip on the border between two headers. Drag = column widths, double click = the original widths.
+    -- It sits above the headers, so a drag never sorts.
+    local grips, vis, spare = {}, {}, 0
+    local Render
+    local function GripLook(g)
+        local on = g.over or g.drag
+        g.line:SetVertexColor(unpack(on and C.accent or { 1, 1, 1, 0.22 })); g.line:SetWidth(on and 2 or 1)
+        g.guide:SetHeight(math.max(1, (list:GetHeight() or 400) - HEAD_H)); g.guide:SetShown(g.drag and true or false)
+    end
+    local function CursorX() return (GetCursorPosition()) / (head:GetEffectiveScale() or 1) end
+    local function DragStop(g)
+        if not g.drag then return end
+        g.drag = nil; g:SetScript("OnUpdate", nil); GripLook(g)
+    end
+    local function Grip(i)
+        local g = grips[i]
+        if g then return g end
+        g = CreateFrame("Button", nil, head); g:SetSize(11, HEAD_H); g:SetFrameLevel(head:GetFrameLevel() + 10)
+        g.line = kit:Fill(g, { 1, 1, 1, 1 }, "ARTWORK"); g.line:SetPoint("TOP", 0, -4); g.line:SetPoint("BOTTOM", 0, 4)
+        g.guide = kit:Fill(g, { C.accent[1], C.accent[2], C.accent[3], 0.35 }, "OVERLAY"); g.guide:SetWidth(1)
+        g.guide:SetPoint("TOP", g, "BOTTOM"); g.guide:Hide()
+        g:SetScript("OnEnter", function(s)
+            s.over = true; GripLook(s)
+            if SetCursor then pcall(SetCursor, "UI_RESIZE_CURSOR") end
+            GameTooltip:SetOwner(s, "ANCHOR_TOP")
+            GameTooltip:AddLine("Drag to resize the columns", 0.85, 0.85, 0.9)
+            GameTooltip:AddLine("Double click: original widths", 0.6, 0.62, 0.68)
+            GameTooltip:Show()
+        end)
+        g:SetScript("OnLeave", function(s) s.over = false; GripLook(s); if SetCursor then pcall(SetCursor, nil) end; GameTooltip:Hide() end)
+        g:SetScript("OnMouseDown", function(s, button)
+            if button ~= "LeftButton" then return end
+            local w = {}
+            for _, c in ipairs(vis) do w[c.key] = layoutX[c.key].w end
+            s.drag = { x = CursorX(), dx = 0, w = w, cols = vis, room = spare }
+            GameTooltip:Hide(); GripLook(s)
+            s:SetScript("OnUpdate", function()
+                local d = s.drag
+                local dx = math.floor(CursorX() - d.x + 0.5)
+                if dx == d.dx then return end
+                d.dx = dx
+                local new, saved = ns.DragColumn(d.cols, d.w, i, dx, d.room), ns.P().colW
+                for _, c in ipairs(d.cols) do if c.key ~= ns.flexKey then saved[c.key] = new[c.key] end end
+                Render()
+            end)
+        end)
+        g:SetScript("OnMouseUp", DragStop)
+        g:SetScript("OnHide", DragStop)
+        g:SetScript("OnDoubleClick", function(s) DragStop(s); ns.P().colW = {}; Render() end)
+        grips[i] = g
+        return g
     end
 
     -- slim orange scroll bar
@@ -441,23 +521,24 @@ local function Build()
     local function Layout()
         local pr = ns.P()
         local W = (list:GetWidth() or 900) - 14
-        local fixed, vis = 0, {}
-        for _, c in ipairs(COLS) do
-            if pr.columns[c.key] then vis[#vis + 1] = c; if c.w > 0 then fixed = fixed + c.w end end
-        end
-        local flex = (pr.columns.comment and "comment") or (pr.columns.activity and "activity") or nil
-        local flexW
-        if flex then
-            local base = 0
-            for _, c in ipairs(vis) do if c.key == flex and c.w > 0 then base = c.w end end
-            flexW = math.max(base > 0 and base or 80, W - 8 - (fixed - base))
-        end
+        vis = {}
+        for _, c in ipairs(COLS) do if pr.columns[c.key] then vis[#vis + 1] = c end end
+        local widths, flex = ns.FitColumns(vis, pr.colW, W - 8)
+        ns.flexKey = flex
         local x = 8
         for k in pairs(layoutX) do layoutX[k] = nil end
         for _, c in ipairs(vis) do
-            local w = (c.key == flex) and flexW or c.w
+            local w = widths[c.key]
             layoutX[c.key] = { x = x, w = w }
             x = x + w
+        end
+        spare = flex and 0 or math.max(0, W - x)
+        -- the grips: one on each border between two columns
+        for i = 1, math.max(#grips, #vis - 1) do
+            if i < #vis then
+                local g, L = Grip(i), layoutX[vis[i].key]
+                g:ClearAllPoints(); g:SetPoint("CENTER", head, "LEFT", L.x + L.w - 5, 0); GripLook(g); g:Show()
+            else grips[i]:Hide() end
         end
     end
     ns.layoutX = layoutX
@@ -485,19 +566,19 @@ local function Build()
             end
         end
         r.free:ClearAllPoints(); r.free:SetShown(L and true or false)
-        if L then r.free:SetPoint("LEFT", rx + 108, 0); r.free:SetWidth(math.max(10, L.w - 108)) end
+        if L then r.free:SetPoint("LEFT", rx + 108, 0); r.free:SetWidth(math.max(10, L.w - 114)); r.free:SetShown(L.w >= 130) end
         local A = layoutX.actions
         r.msg:SetHeight(math.max(12, RH - 4)); r.cus:SetHeight(math.max(12, RH - 4)); r.inv:SetHeight(math.max(12, RH - 4))
         r.msg:ClearAllPoints(); r.cus:ClearAllPoints(); r.inv:ClearAllPoints()
         r.msg:SetShown(A and true or false); r.cus:SetShown(A and true or false); r.inv:SetShown(A and true or false)
         if A then r.msg:SetPoint("LEFT", A.x, 0); r.cus:SetPoint("LEFT", A.x + 48, 0); r.inv:SetPoint("LEFT", A.x + 108, 0) end
-        r.sent:ClearAllPoints(); r.sent:SetShown(A and true or false)
+        r.sent:ClearAllPoints(); r.sent:SetShown(A and A.w >= 200 or false)
         if A then r.sent:SetPoint("LEFT", A.x + 168, 0); r.sent:SetWidth(math.max(10, A.w - 172)) end
     end
 
     local empty = kit:Text(list, 13, C.muted); empty:SetPoint("CENTER", 0, -10)
 
-    local function Render()
+    function Render()
         local pr = ns.P()
         local RH = RowHeight()
         Layout()
@@ -508,10 +589,7 @@ local function Build()
             local L = layoutX[c.key]
             b:ClearAllPoints()
             if L then
-                b:SetPoint("LEFT", head, "LEFT", L.x, 0); b:SetWidth(math.max(10, L.w - 4)); b:Show()
-                local sel = pr.sortKey == c.key
-                b.t:SetText(c.label .. (sel and (pr.sortAsc and "  ^" or "  v") or ""))
-                b.t:SetTextColor(unpack(sel and C.accent or C.dim))
+                b:SetPoint("LEFT", head, "LEFT", L.x, 0); b:SetWidth(math.max(10, L.w - 6)); b:Show(); b:Paint()
             else b:Hide() end
         end
         local fit = math.max(3, math.floor(((list:GetHeight() or 400) - HEAD_H - 2) / RH))
@@ -680,6 +758,8 @@ local function Build()
         c:Switch((col.key == "actions") and "Actions (Msg, Custom, Invite)" or ((col.key == "level") and "Leader level" or col.label),
             function() return P().columns[col.key] end, function(v) P().columns[col.key] = v; kit:Refresh() end)
     end
+    c:ButtonRow("Widths", { { "Original column widths", function() P().colW = {}; kit:Refresh() end, false, 200 } })
+    c:Hint("Drag the border between two column headers to change the widths. Comment takes the room left by the others.")
     c:Section("Saved filters")
     c:ButtonRow("Default filters", { { "Restore the default filters", function() ns.RestoreFilters(); kit:Refresh() end, false, 200 } })
     c:Hint("Filters are saved in your profile. Write them in the Browse tab, then press Save filter.")

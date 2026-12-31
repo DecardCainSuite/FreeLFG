@@ -39,27 +39,75 @@ local PRESET_FILTERS = {
 }
 ns.PRESET_FILTERS = PRESET_FILTERS
 
-ns.COLUMNS = {   -- key, label, default width (0 = takes the room left), default shown
-    { key = "leader", label = "Leader", w = 140 },
-    { key = "level", label = "Lvl", w = 36 },
-    { key = "activity", label = "Activity", w = 176 },
-    { key = "members", label = "Size", w = 46 },
-    { key = "roles", label = "Roles", w = 156 },
-    { key = "state", label = "State", w = 84 },
-    { key = "age", label = "Listed", w = 58 },
-    { key = "comment", label = "Comment", w = 0 },
-    { key = "actions", label = "", w = 236 },   -- Msg / Custom / Invite + "sent ... ago" (1.0.21; was 166)
+ns.COLUMNS = {   -- key, label, default width (0 = takes the room left), smallest width
+    { key = "leader", label = "Leader", w = 140, min = 60 },
+    { key = "level", label = "Lvl", w = 36, min = 34 },
+    { key = "activity", label = "Activity", w = 176, min = 70 },
+    { key = "members", label = "Size", w = 46, min = 42 },
+    { key = "roles", label = "Roles", w = 156, min = 106 },
+    { key = "state", label = "State", w = 84, min = 56 },
+    { key = "age", label = "Listed", w = 58, min = 52 },
+    { key = "comment", label = "Comment", w = 0, min = 80 },
+    { key = "actions", label = "", w = 236, min = 164 },   -- Msg / Custom / Invite + "sent ... ago" (1.0.21; was 166)
 }
 
 -- the Msg whispers: one for battlegrounds, one for everything else (1.5.0)
 ns.DEFAULT_TEMPLATE = "{class} {level} LFG {dungeon}"
 ns.DEFAULT_TEMPLATE_BG = "{class} {pvprank} LFG {dungeon}"
 
+-- 1.5.0: column widths. The table always fills its width: Comment (else Activity) takes the room left by the others.
+-- cols = the visible columns, saved = { key = width } chosen by the player, W = the room. Returns { key = width } and the flexible key.
+function ns.FitColumns(cols, saved, W)
+    local w, sum, slack, flex = {}, 0, 0, nil
+    for _, c in ipairs(cols) do
+        if c.key == "comment" or (c.key == "activity" and not flex) then flex = c end
+    end
+    for _, c in ipairs(cols) do
+        if c ~= flex then
+            w[c.key] = math.max(c.min, tonumber(saved and saved[c.key]) or c.w)
+            sum, slack = sum + w[c.key], slack + w[c.key] - c.min
+        end
+    end
+    -- too narrow: the others give way in proportion, down to their smallest width (the saved widths stay as they are)
+    local lack = sum + (flex and flex.min or 0) - W
+    if lack > 0 and slack > 0 then
+        local part = math.min(1, lack / slack)
+        for _, c in ipairs(cols) do
+            if c ~= flex then
+                local cut = (w[c.key] - c.min) * part
+                w[c.key], sum = w[c.key] - cut, sum - cut
+            end
+        end
+    end
+    if flex then w[flex.key] = math.max(flex.min, W - sum) end
+    return w, flex and flex.key
+end
+-- The border on the right of column i moved by dx: what one side gains, the columns of the other side give, the nearest first.
+-- room = width not used by any column (only when no column is flexible).
+function ns.DragColumn(cols, widths, i, dx, room)
+    local w = {}
+    for k, v in pairs(widths) do w[k] = v end
+    local grow, from, to, step = i, i + 1, #cols, 1
+    if dx < 0 then grow, from, to, step = i + 1, i, 1, -1 end
+    local left = math.abs(dx)
+    if dx > 0 and room and room > 0 then left = left - math.min(left, room) end
+    local got = math.abs(dx) - left
+    for n = from, to, step do
+        local c = cols[n]
+        local take = math.max(0, math.min(left, w[c.key] - c.min))
+        w[c.key] = w[c.key] - take
+        left, got = left - take, got + take
+    end
+    w[cols[grow].key] = w[cols[grow].key] + got
+    return w
+end
+
 local DEFAULTS = {
     scale = 1,
     font = "ARIALN", fontSize = 12, outline = "NONE",
     rowHeight = 20,
     columns = { leader = true, level = true, activity = true, members = true, roles = true, state = true, age = true, comment = true, actions = true },
+    colW = {},                         -- column widths chosen by dragging the headers' borders; empty = the original ones
     template = ns.DEFAULT_TEMPLATE,
     templateBG = ns.DEFAULT_TEMPLATE_BG,
     customStart = "{class} {level} ",  -- "Custom": opens a whisper to the leader with this text, you type the rest
@@ -96,6 +144,7 @@ local function Prepare(p)
     end
     if p.activityMode ~= "all" then p.activityMode = "level" end      -- older versions had a "custom" mode
     if type(p.activitySel) ~= "table" then p.activitySel = {} end
+    if type(p.colW) ~= "table" then p.colW = {} end
     if p.filters == false then p.filters = Copy(PRESET_FILTERS) end
     return p
 end
