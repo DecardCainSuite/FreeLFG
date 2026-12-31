@@ -62,6 +62,9 @@ local FIELDS = {
     state = function(r) return r.state or "" end,
 }
 F.FIELDS = FIELDS
+-- The game gives titles and comments of the group finder as protected text: a code (|Kr12|k) the screen
+-- shows as words, but that no addon can read. comment: then has no answer for that row.
+function F.Protected(s) return type(s) == "string" and s:find("|K", 1, true) ~= nil end
 
 local function Fail(msg, pos) error({ msg = msg, pos = pos }, 0) end
 
@@ -216,7 +219,12 @@ local function Parse(toks, src)
         elseif tok.t == "id" or tok.t == "num" then needle = tostring(tok.v)
         else p = p - 1; Fail("Expected a text after '" .. f.v .. ":' (like " .. f.v .. ":\"abc\")", tok.pos) end
         needle = needle:lower()
-        return function(r) return (get(r) or ""):lower():find(needle, 1, true) ~= nil end
+        return function(r)
+            local s = get(r) or ""
+            -- unreadable text: raise, ns.BuildView keeps the row visible and the filter line says why
+            if F.Protected(s) then error("protected text", 0) end
+            return s:lower():find(needle, 1, true) ~= nil
+        end
     end
 
     local function comparison()
@@ -332,6 +340,6 @@ F.help = {
     "Classes: warrior paladin hunter rogue priest shaman mage warlock druid (members of that class)  unknown (class not given)",
     "Compare: >= <= > < = !=      Range: dps in 1..2   1 <= dps <= 2   dps between 1 and 2",
     "Combine: and  or  not  ( )   (also && |||| !)      Maths: tank + heal >= 2",
-    "Text: name:\"abc\"  dungeon:\"razor\"  comment:\"fast\"  class:\"mage\"  state:\"relaxed\"",
+    "Text: name:\"abc\"  dungeon:\"razor\"  class:\"mage\"  state:\"relaxed\"",
     "Example: (heal >= 1 or tank >= 1) and dps <= 1      rogue >= 1 and healfree >= 1",
 }

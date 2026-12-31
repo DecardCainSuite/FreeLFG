@@ -41,7 +41,7 @@ A box above the table filters the rows **instantly**. It only changes what the t
 - Variables: `tank`, `heal`, `dps` (in the group), `tankfree`, `healfree`, `dpsfree` (open slots per role), `members`, `free`, `level`, `age` (minutes), `solo` and `delisted` (1 or 0).
 - Comparisons: `>= <= > < = !=`, ranges `dps in 1..2`, `1 <= dps <= 2`, `dps between 1 and 2`.
 - Combine with `and` / `or` / `not` (or `&&` `||` `!`) and parentheses. Example: `(heal >= 1 or tank >= 1) and dps <= 1`
-- Text: `name:"abc"`, `dungeon:"razor"`, `comment:"fast"`, `class:"mage"`, `state:"relaxed"`.
+- Text: `name:"abc"`, `dungeon:"razor"`, `class:"mage"`, `state:"relaxed"`.
 - A mistake in the text is shown in red with its position, and all rows stay visible until it is fixed.
 - Save your own filters under a name and pick them from the list. A few useful ones come with the addon (Need a healer, Need a tank, Room for a DPS...).
 

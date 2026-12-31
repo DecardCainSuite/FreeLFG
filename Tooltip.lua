@@ -417,7 +417,7 @@ function ns.ShowSyntaxTooltip(owner)
     -- text fields
     caption("TEXT", "contains, case ignored")
     grid({ { 'name:"abc"', "leader's name" }, { 'dungeon:"zul"', "activity" },
-           { 'comment:"fast"', "title and comment" }, { 'class:"mage"', "leader's class" },
+           { 'class:"mage"', "leader's class" },
            { 'state:"relaxed"', "state column" } }, 2, 104)
     y = y - 2
     sep()

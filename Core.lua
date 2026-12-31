@@ -627,7 +627,11 @@ local SORTERS = {
     state = function(r) return (r.state or ""):lower() end,
     age = function(r) return r.ageSec or 0 end,
     default = function(r) return r.idx end,
-    comment = function(r) return ((r.title ~= "" and r.title) or r.comment or ""):lower() end,
+    -- protected text cannot be compared: rows with a comment are only grouped together
+    comment = function(r)
+        if ns.Filter.Protected(r.title) or ns.Filter.Protected(r.comment) then return "|k" end
+        return ((r.title ~= "" and r.title) or r.comment or ""):lower()
+    end,
 }
 ns.SORTERS = SORTERS
 
@@ -654,12 +658,14 @@ function ns.BuildView()
     local fn = ns.filterFn
     if ns.filterFn == nil and ns.filterErr == nil then ns.SetFilter(p.filter); fn = ns.filterFn end
     local myLevel = MyLevel()
+    ns.filterBlind = 0          -- rows the filter could not judge (protected comment)
     for _, r in ipairs(ns.rows) do
         if ActivityPasses(r.act, myLevel) then
             local ok = true
             if fn then
                 local good, res = pcall(fn, r)
                 ok = (not good) or res   -- a failing row stays visible
+                if not good and res == "protected text" then ns.filterBlind = ns.filterBlind + 1 end
             end
             if ok then view[#view + 1] = r end
         end

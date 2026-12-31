@@ -654,6 +654,9 @@ local function Build()
         if ns.filterErr then
             err:SetText("Filter error at " .. tostring(ns.filterPos or "?") .. ": " .. ns.filterErr .. "  -  showing all groups")
             err:SetTextColor(unpack(C.bad))
+        elseif (ns.filterBlind or 0) > 0 then
+            err:SetText("The game does not let addons read comments: comment: cannot filter, " .. ns.filterBlind .. " groups kept.")
+            err:SetTextColor(unpack(C.bad))
         else
             err:SetText(ns.filterEmpty and "No filter. Filter text only hides rows of this table. Hover ? for the syntax." or "Filter active.")
             err:SetTextColor(unpack(C.muted))
