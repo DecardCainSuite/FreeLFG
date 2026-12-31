@@ -25,65 +25,58 @@
 
 # Free LFG
 
-A readable Looking For Group window for WoW Forever: one compact table instead of a long list to scroll.
+The group finder as a table you can sort and filter.
 
-## The table
+![Typing a filter in the box above the table](https://raw.githubusercontent.com/DecardCainSuite/FreeLFG/main/curseforge/page/filter.gif)
 
-- One line per group: **leader** (class colour, level when the game gives it), **activity**, **size** (n/5, n/40), **roles** (tank / healer / DPS counts with icons, plus free slots), **state** (Relaxed, Competitive, Full, Delisted...), **time listed**, and the **title / comment**.
-- Click a column header to sort, click again to reverse. Ties keep the game's own order.
-- Drag the border between two headers to widen a column, Comment for example. Your widths are saved; double click a border for the original ones.
-- Pick a category and one or more activities (or "activities at my level"), then press **Refresh**. Free LFG also follows the searches done in the game's own window.
-- Row height, font, font size, scale and visible columns are yours to set. Mouse wheel scrolling with a slim scroll bar. Hover a group for the full details and its members.
+Leader, dungeon, roles, open spots, age and comment, one line per group. Type something like `(heal >= 1 or tank >= 1) and dps <= 2` and the table follows. Save the filters you use often.
 
-## Filter live, as you type
+## Whisper in one click
 
-A box above the table filters the rows **instantly**. It only changes what the table shows, never the game's search.
+**Msg** sends the leader your message, for example "Mage 40 LFG Scarlet Monastery". You write the template, with a separate one for battlegrounds that can include your PvP rank.
 
-- Variables: `tank`, `heal`, `dps` (in the group), `tankfree`, `healfree`, `dpsfree` (open slots per role), `members`, `free`, `level`, `age` (minutes), `solo` and `delisted` (1 or 0).
-- Comparisons: `>= <= > < = !=`, ranges `dps in 1..2`, `1 <= dps <= 2`, `dps between 1 and 2`.
-- Combine with `and` / `or` / `not` (or `&&` `||` `!`) and parentheses. Example: `(heal >= 1 or tank >= 1) and dps <= 1`
-- Text: `name:"abc"`, `dungeon:"razor"`, `class:"mage"`, `state:"relaxed"`.
-- A mistake in the text is shown in red with its position, and all rows stay visible until it is fixed.
-- Save your own filters under a name and pick them from the list. A few useful ones come with the addon (Need a healer, Need a tank, Room for a DPS...).
+![Message templates](https://raw.githubusercontent.com/DecardCainSuite/FreeLFG/main/curseforge/page/messages.webp)
 
-## Message in one click
+## Groups from chat
 
-The **Msg** button whispers the leader with your template. There are two: one for battlegrounds (default `{class} {pvprank} LFG {dungeon}`) and one for everything else (default `{class} {level} LFG {dungeon}`).
+LFM and LFG messages from the public channels, in the same kind of table.
 
-- Wildcards: `{class}` `{level}` `{pvprank}` `{role}` `{dungeon}` `{leader}` `{spec}`. `{pvprank}` is your PvP rank, R0 to R14. A preview shows the result as you type.
-- At most one message per second, so a double click does not send twice.
-- **Custom** opens a whisper to the leader that already starts with your own beginning (default `{class} {level} `, same wildcards): type the rest and press Enter.
-- **Invite** works for solo players looking for a group (when you are alone or the leader of your group). Groups are contacted with Msg.
+![The Channels tab](https://raw.githubusercontent.com/DecardCainSuite/FreeLFG/main/curseforge/page/channels.webp)
 
-## Channels tab
+## List your own group
 
-- The group searches posted in chat channels ("LFM DM need heal") in a table: age, channel, who, dungeon, roles asked, message, with Msg / Custom to answer.
-- Choose the channels listened to, the words of a group search and the short names of each dungeon.
+![The Create tab](https://raw.githubusercontent.com/DecardCainSuite/FreeLFG/main/curseforge/page/create.webp)
 
-## Create tab
+The addon also adds a tab to the game's own window, so you don't have to remember a command.
 
-- List your own group: choose the category (Dungeons, Quests & Zones, Custom…) and *Activities at my level* or *All activities*, as in Browse; tick the activities (*Tick all* / *Clear*), write a comment, *List my group*; *Remove listing* takes it down.
+![Free LFG tab on the group finder](https://raw.githubusercontent.com/DecardCainSuite/FreeLFG/main/curseforge/page/tab.webp)
 
-## Options
+The game only lets an addon search when you click, so press **Refresh** for new results.
 
-- Message templates (battlegrounds, everything else) and the beginning of the Custom message.
-- Window scale, font (any LibSharedMedia font), font size, outline, row height, visible columns, default category.
-- Profiles: each character has its own by default; copy, reset, export and import as text.
-- Optional side tab on the game's group finder window that opens Free LFG, and a minimap button.
+`/flfg` opens the table.
 
-## Commands
+## What's new
 
-- `/flfg` — open the table
-- `/flfg help` — short help
+**1.5.0**
 
-## Free Hub
+- Your PvP rank in the message, with `{pvprank}`
+- One message for battlegrounds and one for everything else
+- Drag the column borders to make room for the comments
+- You can see which column is sorted
 
-Free LFG works on its own. With **Free Hub** installed, it opens inside the hub next to the other Free addons, and a single minimap button replaces theirs.
+**1.4.0**
 
-**Want more fonts?** Install [SharedMedia Additional Fonts](https://www.curseforge.com/wow/addons/shared-media-additional-fonts) (or any LibSharedMedia font pack): its fonts appear automatically in the font list.
+- Listing your own group works without being blocked, with play style, voice chat and roles
 
-## Notes
+---
 
-- Built for WoW Forever. The game only lets an addon start a search from a click, so searching is always done with the **Refresh** button.
-- Free LFG does not change how the game's finder works: it only reads its results and adds an optional side tab to its window.
-- Bug reports and ideas are welcome in the comments.
+Found a bug, or something missing? Tell me in the comments or on [GitHub](https://github.com/DecardCainSuite/FreeLFG/issues).
+
+Most windows on this page are drawn from the addon's own code, with sample data.
+
+
+## Support my work
+
+I make these addons on my own and they are free. If they are useful to you and you want to help, thank you!
+
+[![Ko-fi](https://raw.githubusercontent.com/DecardCainSuite/FreeHub/main/curseforge/page/kofi.png)](https://ko-fi.com/decardcain)[![PayPal](https://raw.githubusercontent.com/DecardCainSuite/FreeHub/main/curseforge/page/paypal.png)](https://paypal.me/flocautank)
