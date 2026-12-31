@@ -154,7 +154,7 @@ function ns.ActivityInfo(id)
         local ok, full, short, cat, _, _, _, minL, maxP = pcall(C_LFGList.GetActivityInfo, id)
         if ok and full then out = { id = id, name = S(full), short = S(short), cat = S(cat), minLevel = S(minL), maxPlayers = S(maxP) } end
     end
-    actCache[id] = out or false
+    if out then actCache[id] = out end   -- no answer yet (just after a loading screen): asked again next time
     return out
 end
 
@@ -185,14 +185,48 @@ function ns.DefaultCategory()
     local want = ns.P().category
     if want and want ~= "AUTO" then
         for _, c in ipairs(list) do if c.id == want then return c.id end end
+        ns.catGuess = true       -- the game does not list it (yet)
     end
     for _, c in ipairs(list) do if c.id == 2 then return c.id end end
     for _, c in ipairs(list) do if c.name:lower():find("dungeon") or c.name:lower():find("donjon") then return c.id end end
     return list[1] and list[1].id
 end
+-- The ticked activities are saved with their category (activityCat): both come back together after a /reload or a login.
+-- Profiles saved before 1.5.0 have no activityCat: the game tells the category of the ticked activities.
+local function TickedCategory()
+    local p = ns.P()
+    if not next(p.activitySel) then return nil end
+    if p.activityCat then return p.activityCat end
+    local ids = {}
+    for id in pairs(p.activitySel) do ids[#ids + 1] = id end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local a = ns.ActivityInfo(id)
+        if a and a.cat then return a.cat end
+    end
+    return nil, true             -- ticked, but the game has not answered yet
+end
 function ns.CurrentCategory()
-    if not ns.cat then ns.cat = ns.DefaultCategory() end
-    return ns.cat
+    if ns.cat then return ns.cat end
+    local cat, waiting = TickedCategory()
+    if cat then
+        ns.cat = cat
+        local p = ns.P()
+        p.activityCat = cat
+        for id in pairs(p.activitySel) do   -- never an activity under another category
+            local a = ns.ActivityInfo(id)
+            if a and a.cat and a.cat ~= cat then p.activitySel[id] = nil end
+        end
+        return cat
+    end
+    ns.catGuess = false
+    cat = ns.DefaultCategory()
+    if not (waiting or ns.catGuess) then ns.cat = cat end   -- a guess is not kept: looked up again next time
+    return cat
+end
+function ns.SetCategory(cat)
+    local p = ns.P()
+    ns.cat, p.activitySel, p.activityCat = cat, {}, nil
 end
 
 -- the level rule of the game's finder: an activity is kept unless its suggested minimum is above my level
@@ -257,8 +291,10 @@ end
 -- "level" / "all" choose the mode (and forget ticked activities); an activity id ticks / unticks it (narrows the table only)
 function ns.ToggleActivity(id)
     local p = ns.P()
-    if id == "level" or id == "all" then p.activityMode = id; p.activitySel = {}; return end
+    if id == "level" or id == "all" then p.activityMode = id; p.activitySel = {}; p.activityCat = nil; return end
+    local cat = ns.CurrentCategory()
     p.activitySel[id] = (not p.activitySel[id]) or nil
+    p.activityCat = next(p.activitySel) and cat or nil
 end
 
 -- ------------------------------------------------------------ reading results

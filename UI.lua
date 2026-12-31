@@ -249,7 +249,7 @@ local function Build()
                 for i = #ns.rows, 1, -1 do ns.rows[i] = nil end
                 ns.total, ns.lastRead, ns.failed = 0, nil, false
             end
-            ns.cat = v; ns.P().activitySel = {}; kit:Refresh()
+            ns.SetCategory(v); kit:Refresh()
         end, 0)
     catDD:ClearAllPoints(); catDD:SetPoint("TOPLEFT", PAD, -4); kit.flow[#kit.flow] = nil
 
