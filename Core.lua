@@ -51,12 +51,18 @@ ns.COLUMNS = {   -- key, label, default width (0 = takes the room left), default
     { key = "actions", label = "", w = 236 },   -- Msg / Custom / Invite + "sent ... ago" (1.0.21; was 166)
 }
 
+-- the Msg whispers: one for battlegrounds, one for everything else (1.5.0)
+local OLD_TEMPLATE = "{class} {level} LFG {dungeon}"          -- the default up to 1.4.3
+ns.DEFAULT_TEMPLATE = "{class} {pvprank} LFG {dungeon}"
+ns.DEFAULT_TEMPLATE_BG = "{class} {pvprank} LFG {dungeon}"
+
 local DEFAULTS = {
     scale = 1,
     font = "ARIALN", fontSize = 12, outline = "NONE",
     rowHeight = 20,
     columns = { leader = true, level = true, activity = true, members = true, roles = true, state = true, age = true, comment = true, actions = true },
-    template = "{class} {level} LFG {dungeon}",
+    template = ns.DEFAULT_TEMPLATE,
+    templateBG = ns.DEFAULT_TEMPLATE_BG,
     customStart = "{class} {level} ",  -- "Custom": opens a whisper to the leader with this text, you type the rest
     shortDungeon = true,
     category = "AUTO",
@@ -76,6 +82,10 @@ local function Copy(v)
 end
 
 local function Prepare(p)
+    -- 1.5.0, once per profile: the old default becomes the new ones; a message the player wrote is kept for both
+    if p.templateBG == nil and p.template ~= nil then
+        if p.template == OLD_TEMPLATE then p.template = nil else p.templateBG = p.template end
+    end
     for k, v in pairs(DEFAULTS) do
         if p[k] == nil then p[k] = Copy(v) end
     end
@@ -625,6 +635,17 @@ local function MySpec()
     return (ok and type(name) == "string") and name or ""
 end
 
+-- My PvP rank as "R0" to "R14": the number of the game's own PvP page (Blizzard's PVPRankFrame.lua reads the same call).
+-- The game can hide it during a match: the last one read is used then; "" when it was never read.
+local PVP_RANK_FACTION = 2800
+local lastRank
+function ns.MyPvpRank()
+    local info = C_MajorFactions and Pc(C_MajorFactions.GetMajorFactionProgressionInfo, PVP_RANK_FACTION)
+    local rank = type(info) == "table" and S(info.renownLevel)
+    if type(rank) == "number" then lastRank = math.floor(rank) end
+    return lastRank and ("R" .. lastRank) or ""
+end
+
 local ALIASES = { currentclass = "class", currentlvl = "level", currentlevel = "level", targeteddungeon = "dungeon", targetdungeon = "dungeon", lfg = nil }
 
 -- Fills the wildcards of `tpl` for `row` (nil row: sample values). Unknown {words} are left as typed.
@@ -637,7 +658,7 @@ function ns.ExpandTemplate(tpl, row)
         dungeon = (p.shortDungeon and row.dungeonShort) or row.dungeon or "?"
     end
     local vals = { class = className, level = tostring(level), role = MyRoles(), dungeon = dungeon,
-                   leader = row and row.leader or "Leader", spec = MySpec() }
+                   leader = row and row.leader or "Leader", spec = MySpec(), pvprank = ns.MyPvpRank() }
     local msg = tostring(tpl or ""):gsub("{(%w+)}", function(w)
         local k = w:lower()
         k = ALIASES[k] or k
@@ -657,8 +678,27 @@ function ns.ExpandTemplate(tpl, row)
     return msg
 end
 
-function ns.SampleRow()
-    return ns.view[1] or ns.rows[1] or { dungeon = "Ragefire Chasm", dungeonShort = "RFC", leader = "Thrall" }
+-- battlegrounds are a category of their own in the game's finder (LFGLISTING_BATTLEGROUND_CATEGORY_ID in Blizzard's LFGVanilla_Constants.lua)
+local BATTLEGROUND_CATEGORY = 118
+function ns.IsBattleground(row) return (row and row.act and row.act.cat == BATTLEGROUND_CATEGORY) or false end
+-- what Msg sends for this row
+function ns.MessageFor(row)
+    local p = ns.P()
+    return ns.ExpandTemplate(ns.IsBattleground(row) and p.templateBG or p.template, row)
+end
+
+-- a row for the previews. bg: true = a battleground, false = anything else, nil = whatever the table shows
+function ns.SampleRow(bg)
+    if bg == nil then
+        local r = ns.view[1] or ns.rows[1]
+        if r then return r end
+        bg = ns.CurrentCategory() == BATTLEGROUND_CATEGORY
+    end
+    for _, list in ipairs({ ns.view, ns.rows }) do
+        for _, r in ipairs(list) do if ns.IsBattleground(r) == bg then return r end end
+    end
+    if bg then return { dungeon = "Warsong Gulch", dungeonShort = "WSG", leader = "Thrall", act = { cat = BATTLEGROUND_CATEGORY } } end
+    return { dungeon = "Ragefire Chasm", dungeonShort = "RFC", leader = "Thrall" }
 end
 
 -- ------------------------------------------------------------ whispers already sent
@@ -719,7 +759,7 @@ function ns.Whisper(row)
     if ChatLocked() then return false, "Chat is locked by the game right now. Try again later." end
     local now = GetTime and GetTime() or 0
     if now - lastMsg < 1 then return false, "wait" end        -- 1 s anti double click
-    local msg = ns.ExpandTemplate(ns.P().template, row)
+    local msg = ns.MessageFor(row)
     if msg == "" then return false, "The message template is empty." end
     local send = SendChatMessage or (C_ChatInfo and C_ChatInfo.SendChatMessage)
     if not send then return false, "Cannot send messages here." end

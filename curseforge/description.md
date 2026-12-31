@@ -47,9 +47,9 @@ A box above the table filters the rows **instantly**. It only changes what the t
 
 ## Message in one click
 
-The **Msg** button whispers the leader with your template. Default: `{class} {level} LFG {dungeon}`
+The **Msg** button whispers the leader with your template. There are two, one for battlegrounds and one for everything else. Default for both: `{class} {pvprank} LFG {dungeon}`
 
-- Wildcards: `{class}` `{level}` `{role}` `{dungeon}` `{leader}` `{spec}`. A preview shows the result as you type.
+- Wildcards: `{class}` `{level}` `{pvprank}` `{role}` `{dungeon}` `{leader}` `{spec}`. `{pvprank}` is your PvP rank, R0 to R14. A preview shows the result as you type.
 - At most one message per second, so a double click does not send twice.
 - **Custom** opens a whisper to the leader that already starts with your own beginning (default `{class} {level} `, same wildcards): type the rest and press Enter.
 - **Invite** works for solo players looking for a group (when you are alone or the leader of your group). Groups are contacted with Msg.
@@ -65,7 +65,7 @@ The **Msg** button whispers the leader with your template. Default: `{class} {le
 
 ## Options
 
-- Message template and the beginning of the Custom message.
+- Message templates (battlegrounds, everything else) and the beginning of the Custom message.
 - Window scale, font (any LibSharedMedia font), font size, outline, row height, visible columns, default category.
 - Profiles: each character has its own by default; copy, reset, export and import as text.
 - Optional side tab on the game's group finder window that opens Free LFG, and a minimap button.

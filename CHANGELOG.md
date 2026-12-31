@@ -1,3 +1,8 @@
+## Free LFG 1.5.0
+
+- **{pvprank}**: a new wildcard for your messages, your current PvP rank from R0 to R14.
+- **Two Msg messages**: one for battlegrounds, one for everything else (Options, Messages). Both start as `{class} {pvprank} LFG {dungeon}`. A message you wrote yourself is kept, for both.
+
 ## Free LFG 1.4.3
 
 - **Your own listing** is recognised by your full name (first name and surname), and a leader with the same first name is no longer taken for you.

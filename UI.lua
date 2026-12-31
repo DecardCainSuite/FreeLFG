@@ -114,7 +114,7 @@ local function RowTooltipClassic(r)
     end
     if shown > 12 then GameTooltip:AddLine("... and " .. (shown - 12) .. " more", 0.5, 0.5, 0.55) end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine("Msg sends: " .. ns.ExpandTemplate(ns.P().template, row), 0.55, 0.75, 0.55, true)
+    GameTooltip:AddLine("Msg sends: " .. ns.MessageFor(row), 0.55, 0.75, 0.55, true)
     GameTooltip:Show()
 end
 
@@ -584,7 +584,7 @@ local function Build()
             box.syncing = true; box:SetText(pr.filter or ""); box.syncing = false
         end
         ph:SetShown((box:GetText() or "") == "" and (pr.filter or "") == "")
-        local prev = "Message: " .. ns.ExpandTemplate(pr.template, ns.SampleRow())
+        local prev = "Message: " .. ns.MessageFor(ns.SampleRow())
         footerText:SetText(statusText and ((statusBad and "|cffff6b61" or "|cff73d980") .. statusText .. "|r") or prev)
     end
     list:EnableMouseWheel(true)
@@ -647,12 +647,15 @@ local function Build()
     c:Slider("Keep (minutes)", PS("postKeep"), PW("postKeep"), { lo = 1, hi = 60, step = 1 })
     c = kit:Column(sub.pages.messages)
     c:Section("Message to the leader (Msg)")
-    local tbox = c:Input("Message", function() return P().template end, function(t) P().template = t or "" end)
+    local bbox = c:Input("Battlegrounds", function() return P().templateBG end, function(t) P().templateBG = t or "" end)
+    bbox:SetMaxLetters(200)
+    c:Status("Preview", function() return "|cffffffff" .. ns.ExpandTemplate(P().templateBG, ns.SampleRow(true)) .. "|r" end)
+    local tbox = c:Input("Everything else", function() return P().template end, function(t) P().template = t or "" end)
     tbox:SetMaxLetters(200)
-    c:Status("Preview", function() return "|cffffffff" .. ns.ExpandTemplate(P().template, ns.SampleRow()) .. "|r" end)
-    c:Hint("Wildcards: {class} {level} {role} {dungeon} {leader} {spec}.  Sent as a whisper to the leader when you click Msg (one per second at most).")
+    c:Status("Preview", function() return "|cffffffff" .. ns.ExpandTemplate(P().template, ns.SampleRow(false)) .. "|r" end)
+    c:Hint("Wildcards: {class} {level} {pvprank} {role} {dungeon} {leader} {spec}.  {pvprank} is your PvP rank, R0 to R14.  Sent as a whisper to the leader when you click Msg (one per second at most).")
     c:Switch("Short dungeon name when the game has one", function() return P().shortDungeon end, function(v) P().shortDungeon = v; kit:Refresh() end)
-    c:ButtonRow("Default", { { "Default message", function() P().template = "{class} {level} LFG {dungeon}"; kit:Refresh() end, false, 140 } })
+    c:ButtonRow("Default", { { "Default messages", function() P().template, P().templateBG = ns.DEFAULT_TEMPLATE, ns.DEFAULT_TEMPLATE_BG; kit:Refresh() end, false, 140 } })
     c:Section("Custom message start (Custom)")
     local cbox = c:Input("Start", function() return P().customStart end, function(t) P().customStart = t or "" end)
     cbox:SetMaxLetters(120)
