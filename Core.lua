@@ -52,8 +52,7 @@ ns.COLUMNS = {   -- key, label, default width (0 = takes the room left), default
 }
 
 -- the Msg whispers: one for battlegrounds, one for everything else (1.5.0)
-local OLD_TEMPLATE = "{class} {level} LFG {dungeon}"          -- the default up to 1.4.3
-ns.DEFAULT_TEMPLATE = "{class} {pvprank} LFG {dungeon}"
+ns.DEFAULT_TEMPLATE = "{class} {level} LFG {dungeon}"
 ns.DEFAULT_TEMPLATE_BG = "{class} {pvprank} LFG {dungeon}"
 
 local DEFAULTS = {
@@ -82,9 +81,12 @@ local function Copy(v)
 end
 
 local function Prepare(p)
-    -- 1.5.0, once per profile: the old default becomes the new ones; a message the player wrote is kept for both
-    if p.templateBG == nil and p.template ~= nil then
-        if p.template == OLD_TEMPLATE then p.template = nil else p.templateBG = p.template end
+    -- 1.5.0, once per profile: a message the player wrote is used for battlegrounds too, as before
+    if p.templateBG == nil and p.template ~= nil and p.template ~= ns.DEFAULT_TEMPLATE then p.templateBG = p.template end
+    -- once: the first 1.5.0 test build (31/12/2026) stored the battleground text in both messages
+    if not p.msgFixed then
+        if p.template == ns.DEFAULT_TEMPLATE_BG and p.templateBG == ns.DEFAULT_TEMPLATE_BG then p.template = nil end
+        p.msgFixed = true
     end
     for k, v in pairs(DEFAULTS) do
         if p[k] == nil then p[k] = Copy(v) end

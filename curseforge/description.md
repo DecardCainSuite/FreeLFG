@@ -47,7 +47,7 @@ A box above the table filters the rows **instantly**. It only changes what the t
 
 ## Message in one click
 
-The **Msg** button whispers the leader with your template. There are two, one for battlegrounds and one for everything else. Default for both: `{class} {pvprank} LFG {dungeon}`
+The **Msg** button whispers the leader with your template. There are two: one for battlegrounds (default `{class} {pvprank} LFG {dungeon}`) and one for everything else (default `{class} {level} LFG {dungeon}`)
 
 - Wildcards: `{class}` `{level}` `{pvprank}` `{role}` `{dungeon}` `{leader}` `{spec}`. `{pvprank}` is your PvP rank, R0 to R14. A preview shows the result as you type.
 - At most one message per second, so a double click does not send twice.
