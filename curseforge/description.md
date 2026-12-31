@@ -11,11 +11,11 @@
 ## Gallery (title — description)
 
 1. `images/flfg_1.png` — **Free LFG** — The group finder, as a table you can read.
-2. `images/flfg_2.png` — **Every group on one screen** — Sort any column; roles, free slots, state and age at a glance; whisper the leader in one click.
+2. `images/flfg_2.png` — **Every group on one screen** — Sort any column, drag a border to widen it; roles, state and age at a glance; whisper the leader in one click.
 3. `images/flfg_3.png` — **Filters you write yourself** — (heal >= 1 or tank >= 1) and dps <= 2: the table updates as you type.
 4. `images/flfg_4.png` — **Only the dungeons for your level** — Activities at your level or all of them, tick several.
 5. `images/flfg_5.png` — **Right on the game's window** — A Free LFG tab next to the game's own, with the same frame.
-6. `images/flfg_6.png` — **Make it yours** — Columns, font, scale, message template and per-character profiles.
+6. `images/flfg_6.png` — **Make it yours** — Two message templates with your PvP rank, columns, font, scale and per-character profiles.
 7. `images/flfg_7.png` — **Groups posted in chat** — LFM and LFG messages of the public channels in one table, with the dungeon and the roles they ask for.
 8. `images/flfg_8.png` — **List your own group** — The same choices as the game's window: activities, play style, voice, roles, comment.
 
