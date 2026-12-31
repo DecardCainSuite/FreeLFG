@@ -3,7 +3,7 @@
 - **{pvprank}**: a new wildcard for your messages, your current PvP rank from R0 to R14.
 - **Two Msg messages**: one for battlegrounds, one for everything else (Options, Messages). Defaults: `{class} {pvprank} LFG {dungeon}` for battlegrounds, `{class} {level} LFG {dungeon}` for the rest. A message you wrote yourself is kept, for both.
 - **Browse, category and activity**: a ticked activity comes back with its own category after a /reload or a login (Darkspear Islands could show up under Dungeons).
-- **Column widths**: drag the border between two column headers to widen Comment or any other column. The widths are saved in your profile; double click a border for the original ones.
+- **Column widths**: drag the border between two column headers to widen Comment or any other column. The widths are saved in your profile and come back after the window is resized (a smaller window narrows all the columns alike); double click a border for the original ones.
 - **Clearer headers**: visible borders that light up under the mouse, an arrow and an orange line on the sorted column, a grey arrow on the ones you can sort.
 - **`comment:` in the filter**: the game shows comments on screen but does not let addons read them, so this filter could never find a word. It no longer hides groups by mistake, the filter line says why, and it is gone from the help.
 

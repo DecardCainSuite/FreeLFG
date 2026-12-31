@@ -68,6 +68,19 @@ function ns.FitColumns(cols, saved, W)
             sum, slack = sum + w[c.key], slack + w[c.key] - c.min
         end
     end
+    -- widths chosen by the player (the flexible column too): a window too small for them narrows every column alike,
+    -- the flexible one included; back at its size, each column has its chosen width again
+    local own = flex and tonumber(saved and saved[flex.key])
+    if own then
+        own = math.max(flex.min, own)
+        local all, room = slack + own - flex.min, W - (sum - slack) - flex.min
+        if all > 0 and room >= 0 and room < all then
+            for _, c in ipairs(cols) do
+                w[c.key] = c.min + ((c == flex and own or w[c.key]) - c.min) * room / all
+            end
+            return w, flex.key
+        end
+    end
     -- too narrow: the others give way in proportion, down to their smallest width (the saved widths stay as they are)
     local lack = sum + (flex and flex.min or 0) - W
     if lack > 0 and slack > 0 then

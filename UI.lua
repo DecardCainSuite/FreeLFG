@@ -448,6 +448,7 @@ local function Build()
         g:SetScript("OnLeave", function(s) s.over = false; GripLook(s); if SetCursor then pcall(SetCursor, nil) end; GameTooltip:Hide() end)
         g:SetScript("OnMouseDown", function(s, button)
             if button ~= "LeftButton" then return end
+            s.before, s.moved = s.moved, false
             local w = {}
             for _, c in ipairs(vis) do w[c.key] = layoutX[c.key].w end
             s.drag = { x = CursorX(), dx = 0, w = w, cols = vis, room = spare }
@@ -458,13 +459,18 @@ local function Build()
                 if dx == d.dx then return end
                 d.dx = dx
                 local new, saved = ns.DragColumn(d.cols, d.w, i, dx, d.room), ns.P().colW
-                for _, c in ipairs(d.cols) do if c.key ~= ns.flexKey then saved[c.key] = new[c.key] end end
+                s.moved = true
+                for _, c in ipairs(d.cols) do saved[c.key] = new[c.key] end
                 Render()
             end)
         end)
         g:SetScript("OnMouseUp", DragStop)
         g:SetScript("OnHide", DragStop)
-        g:SetScript("OnDoubleClick", function(s) DragStop(s); ns.P().colW = {}; Render() end)
+        g:SetScript("OnDoubleClick", function(s)
+            DragStop(s)
+            if s.before or s.moved then return end      -- two quick drags are not a double click
+            ns.P().colW = {}; Render()
+        end)
         grips[i] = g
         return g
     end
@@ -525,6 +531,8 @@ local function Build()
         for _, c in ipairs(COLS) do if pr.columns[c.key] then vis[#vis + 1] = c end end
         local widths, flex = ns.FitColumns(vis, pr.colW, W - 8)
         ns.flexKey = flex
+        -- widths saved before the flexible column was saved with them
+        if flex and next(pr.colW) and not pr.colW[flex] and list:IsVisible() then pr.colW[flex] = widths[flex] end
         local x = 8
         for k in pairs(layoutX) do layoutX[k] = nil end
         for _, c in ipairs(vis) do
