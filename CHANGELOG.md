@@ -1,3 +1,7 @@
+## Free LFG 1.5.1
+
+- **New icon**: the whole Free suite has new icons, one object per addon in the same colours, easier to tell apart in the AddOns list and in Free Hub.
+
 ## Free LFG 1.5.0
 
 - **{pvprank}**: a new wildcard for your messages, your current PvP rank from R0 to R14.
