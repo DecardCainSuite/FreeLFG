@@ -31,6 +31,7 @@ A readable Looking For Group window for WoW Forever: one compact table instead o
 
 - One line per group: **leader** (class colour, level when the game gives it), **activity**, **size** (n/5, n/40), **roles** (tank / healer / DPS counts with icons, plus free slots), **state** (Relaxed, Competitive, Full, Delisted...), **time listed**, and the **title / comment**.
 - Click a column header to sort, click again to reverse. Ties keep the game's own order.
+- Drag the border between two headers to widen a column, Comment for example. Your widths are saved; double click a border for the original ones.
 - Pick a category and one or more activities (or "activities at my level"), then press **Refresh**. Free LFG also follows the searches done in the game's own window.
 - Row height, font, font size, scale and visible columns are yours to set. Mouse wheel scrolling with a slim scroll bar. Hover a group for the full details and its members.
 
@@ -47,7 +48,7 @@ A box above the table filters the rows **instantly**. It only changes what the t
 
 ## Message in one click
 
-The **Msg** button whispers the leader with your template. There are two: one for battlegrounds (default `{class} {pvprank} LFG {dungeon}`) and one for everything else (default `{class} {level} LFG {dungeon}`)
+The **Msg** button whispers the leader with your template. There are two: one for battlegrounds (default `{class} {pvprank} LFG {dungeon}`) and one for everything else (default `{class} {level} LFG {dungeon}`).
 
 - Wildcards: `{class}` `{level}` `{pvprank}` `{role}` `{dungeon}` `{leader}` `{spec}`. `{pvprank}` is your PvP rank, R0 to R14. A preview shows the result as you type.
 - At most one message per second, so a double click does not send twice.

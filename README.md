@@ -1,7 +1,7 @@
 <p align="center"><img src="curseforge/images/FreeLFG-logo-400.png" width="120" alt="Free LFG logo"></p>
 <h1 align="center">Free LFG</h1>
 <p align="center">The group finder as a compact, sortable table: leader, roles, free slots, one-click whisper from a template, and live filters you write yourself.</p>
-<p align="center"><a href="https://www.curseforge.com/wow/addons/freelfg"><b>Download on CurseForge</b></a> · version <b>1.4.3</b> · WoW Forever (1.60.1) · <code>/flfg</code></p>
+<p align="center"><a href="https://www.curseforge.com/wow/addons/freelfg"><b>Download on CurseForge</b></a> · version <b>1.5.0</b> · WoW Forever (1.60.1) · <code>/flfg</code></p>
 
 ![Free LFG](curseforge/images/flfg_1.png)
 
@@ -27,6 +27,7 @@ A readable Looking For Group window for WoW Forever: one compact table instead o
 
 - One line per group: **leader** (class colour, level when the game gives it), **activity**, **size** (n/5, n/40), **roles** (tank / healer / DPS counts with icons, plus free slots), **state** (Relaxed, Competitive, Full, Delisted...), **time listed**, and the **title / comment**.
 - Click a column header to sort, click again to reverse. Ties keep the game's own order.
+- Drag the border between two headers to widen a column, Comment for example. Your widths are saved; double click a border for the original ones.
 - Pick a category and one or more activities (or "activities at my level"), then press **Refresh**. Free LFG also follows the searches done in the game's own window.
 - Row height, font, font size, scale and visible columns are yours to set. Mouse wheel scrolling with a slim scroll bar. Hover a group for the full details and its members.
 
