@@ -419,6 +419,7 @@ local function Build()
     -- 1.5.0: a grip on the border between two headers. Drag = column widths, double click = the original widths.
     -- It sits above the headers, so a drag never sorts.
     local grips, vis, spare = {}, {}, 0
+    local laidW, stale, resizing            -- width of the last drawing, to draw again, window being resized
     local Render
     local function GripLook(g)
         local on = g.over or g.drag
@@ -526,13 +527,12 @@ local function Build()
 
     local function Layout()
         local pr = ns.P()
-        local W = (list:GetWidth() or 900) - 14
+        laidW, stale = list:GetWidth() or 900, false
+        local W = laidW - 14
         vis = {}
         for _, c in ipairs(COLS) do if pr.columns[c.key] then vis[#vis + 1] = c end end
         local widths, flex = ns.FitColumns(vis, pr.colW, W - 8)
         ns.flexKey = flex
-        -- widths saved before the flexible column was saved with them
-        if flex and next(pr.colW) and not pr.colW[flex] and list:IsVisible() then pr.colW[flex] = widths[flex] end
         local x = 8
         for k in pairs(layoutX) do layoutX[k] = nil end
         for _, c in ipairs(vis) do
@@ -587,6 +587,7 @@ local function Build()
     local empty = kit:Text(list, 13, C.muted); empty:SetPoint("CENTER", 0, -10)
 
     function Render()
+        if resizing then stale = true; return end
         local pr = ns.P()
         local RH = RowHeight()
         Layout()
@@ -678,10 +679,13 @@ local function Build()
     end
     list:EnableMouseWheel(true)
     list:SetScript("OnMouseWheel", function(_, d) offset = offset - d * 3; kit:Refresh() end)
-    list:SetScript("OnSizeChanged", function() kit:Refresh() end)
+    -- while the window changes size (Free Hub puts the page back in place meanwhile) the width read here can be wrong,
+    -- and every column fell to its smallest: the table is drawn on the next frame, once the size is settled
+    list:SetScript("OnSizeChanged", function() stale = true end)
     -- keep the "sent ... ago" labels ticking without redrawing the whole table
     local sentTick = 0
     list:SetScript("OnUpdate", function(_, el)
+        if stale or math.abs((list:GetWidth() or 0) - (laidW or 0)) > 0.5 then Render() end
         sentTick = sentTick + (el or 0)
         if sentTick < 1 then return end
         sentTick = 0
@@ -693,7 +697,7 @@ local function Build()
         end
     end)
     kit:OnRefresh(Render)
-    kit.onResize[#kit.onResize + 1] = function() kit:Refresh() end
+    kit.onResize[#kit.onResize + 1] = function() resizing = true; kit:Refresh(); resizing = false end
     ns.RenderTable = Render
 
     -- footer
