@@ -174,6 +174,25 @@ function ns.ShowRowTooltip(owner, row)
     if row.voice then kv("Voice", row.voice) end
     if row.newPlayer then kv("New players", Hex(GREEN) .. "welcome|r") end
 
+    -- the whole composition: one icon per class with its number, "?" = the game did not give the class (1.6.0)
+    if not row.solo and row.classCount then
+        local cells, unknown = ns.ClassCells(row, 99)
+        local t = {}
+        for _, c in ipairs(cells) do
+            local tc = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[c.class]
+            local icon = tc and string.format("|TInterface\\TargetingFrame\\UI-Classes-Circles:16:16:0:0:256:256:%d:%d:%d:%d|t", tc[1] * 256, tc[2] * 256, tc[3] * 256, tc[4] * 256) or c.class
+            t[#t + 1] = icon .. " " .. c.n
+        end
+        if unknown > 0 then t[#t + 1] = Hex(MUTED) .. "? " .. unknown .. "|r" end
+        sep()
+        caption("CLASSES")
+        for from = 1, #t, 5 do                              -- five to a line
+            local fs = FS(13, C.text); fs:SetText(table.concat(t, "   ", from, math.min(#t, from + 4)))
+            want(2 * PAD + W(fs))
+            add(function(y) fs:SetPoint("TOPLEFT", PAD, y); return 17 end, 2)
+        end
+    end
+
     -- members, by role; then the open slots
     -- The game does not always answer again on hover (seen on 15/11 in Zul'Farrak): use what was read with the
     -- results, and fill the gaps from the role counts ("member" lines) when even that is missing.

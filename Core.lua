@@ -58,6 +58,14 @@ ns.DEFAULT_TEMPLATE_BG = "{class} {pvprank} LFG {dungeon}"
 
 -- 1.5.0: column widths. The table always fills its width: Comment (else Activity) takes the room left by the others.
 -- keep (Class): a narrow table does not take it below this width, only the player can, by dragging.
+-- fixed (Class folded): always its own width. Unfolded, Class takes its room from the flexible column, whose saved width is the folded one.
+ns.CLASS_FOLDED = { key = "class", label = "Class", w = 66, min = 66, keep = 66, fixed = true }
+function ns.ClassExtra(cols, widths)      -- room the unfolded Class column takes on top of the folded one
+    for _, c in ipairs(cols) do
+        if c.key == "class" and not c.fixed then return math.max(0, (tonumber(widths and widths.class) or c.w) - ns.CLASS_FOLDED.w) end
+    end
+    return 0
+end
 -- cols = the visible columns, saved = { key = width } chosen by the player, W = the room. Returns { key = width } and the flexible key.
 function ns.FitColumns(cols, saved, W)
     local w, sum, slack, flex = {}, 0, 0, nil
@@ -67,7 +75,7 @@ function ns.FitColumns(cols, saved, W)
     end
     for _, c in ipairs(cols) do
         if c ~= flex then
-            w[c.key] = math.max(c.min, tonumber(saved and saved[c.key]) or c.w)
+            w[c.key] = c.fixed and c.w or math.max(c.min, tonumber(saved and saved[c.key]) or c.w)
             sum, slack = sum + w[c.key], slack + w[c.key] - low(c)
         end
     end
@@ -75,7 +83,7 @@ function ns.FitColumns(cols, saved, W)
     -- the flexible one included; back at its size, each column has its chosen width again
     local own = flex and tonumber(saved and saved[flex.key])
     if own then
-        own = math.max(flex.min, own)
+        own = math.max(flex.min, own - ns.ClassExtra(cols, saved))
         local all, room = slack + own - flex.min, W - (sum - slack) - flex.min
         if all > 0 and room >= 0 and room < all then
             for _, c in ipairs(cols) do
@@ -99,23 +107,32 @@ function ns.FitColumns(cols, saved, W)
     if flex then w[flex.key] = math.max(flex.min, W - sum) end
     return w, flex and flex.key
 end
--- The border on the right of column i moved by dx: what one side gains, the columns of the other side give, the nearest first.
+-- The border on the right of column i moved by dx. flex = the flexible column: when it is on the right of the border it gets
+-- the room first, and gives it first; then the columns of the other side give, the nearest first.
 -- room = width not used by any column (only when no column is flexible).
-function ns.DragColumn(cols, widths, i, dx, room)
-    local w = {}
+function ns.DragColumn(cols, widths, i, dx, room, flex)
+    local w, at = {}, nil
     for k, v in pairs(widths) do w[k] = v end
-    local grow, from, to, step = i, i + 1, #cols, 1
-    if dx < 0 then grow, from, to, step = i + 1, i, 1, -1 end
-    local left = math.abs(dx)
-    if dx > 0 and room and room > 0 then left = left - math.min(left, room) end
-    local got = math.abs(dx) - left
-    for n = from, to, step do
+    for n = i + 1, #cols do if cols[n].key == flex then at = n end end
+    local left, got = math.abs(dx), 0
+    if dx > 0 and room and room > 0 then got = math.min(left, room); left = left - got end
+    local function take(n)
         local c = cols[n]
-        local take = math.max(0, math.min(left, w[c.key] - c.min))
-        w[c.key] = w[c.key] - take
-        left, got = left - take, got + take
+        local t = math.max(0, math.min(left, w[c.key] - c.min))
+        w[c.key] = w[c.key] - t
+        left, got = left - t, got + t
     end
-    w[cols[grow].key] = w[cols[grow].key] + got
+    local grow
+    if dx > 0 then
+        for n = i, 1, -1 do if not cols[n].fixed then grow = n; break end end
+        if at then take(at) end
+        for n = i + 1, #cols do take(n) end
+    else
+        grow = at
+        for n = i + 1, #cols do if not grow and not cols[n].fixed then grow = n end end
+        for n = i, 1, -1 do take(n) end
+    end
+    if grow then w[cols[grow].key] = w[cols[grow].key] + got else return widths end
     return w
 end
 
@@ -124,6 +141,7 @@ local DEFAULTS = {
     font = "ARIALN", fontSize = 12, outline = "NONE",
     rowHeight = 20,
     columns = { leader = true, class = true, level = true, activity = true, members = true, roles = true, state = true, age = true, comment = true, actions = true },
+    classOpen = false,                 -- Class column: false = the leader's icon only, true = the whole composition (1.6.0)
     colW = {},                         -- column widths chosen by dragging the headers' borders; empty = the original ones
     template = ns.DEFAULT_TEMPLATE,
     templateBG = ns.DEFAULT_TEMPLATE_BG,
@@ -152,15 +170,14 @@ local function Prepare(p)
         p.sortKey, p.sortAsc = nil, nil
     end
     -- 1.6.0, once per profile: the Class column takes its room from Comment, the other chosen widths stay as they are
-    -- (before = its width in the first 1.6.0 test build, 01/01/2027)
-    if not p.classFixed then
-        if type(p.columns) == "table" and type(p.colW) == "table" then
+    if p.classOpen == nil and type(p.columns) == "table" and type(p.colW) == "table" then
+        if p.columns.class == nil then
             local flex = p.columns.comment ~= false and "comment" or "activity"
-            local had, before = tonumber(p.colW[flex]), p.columns.class ~= nil and (tonumber(p.colW.class) or 96) or 0
-            if had then p.colW[flex] = math.max(80, had - math.max(0, 192 - before)) end
-            p.colW.class = nil
+            local had = tonumber(p.colW[flex])
+            if had then p.colW[flex] = math.max(80, had - 72) end
+        else                            -- test builds of 01/01/2027: narrowing Class made Lvl very wide
+            p.colW.class, p.colW.level, p.classFixed = nil, nil, nil
         end
-        p.classFixed = true
     end
     -- 1.5.0, once per profile: a message the player wrote is used for battlegrounds too, as before
     if p.templateBG == nil and p.template ~= nil and p.template ~= ns.DEFAULT_TEMPLATE then p.templateBG = p.template end

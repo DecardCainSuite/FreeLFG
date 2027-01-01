@@ -397,7 +397,7 @@ local function Build()
             local num = sel and #ns.SortLevels() > 1 and tostring(place) or ""
             s.t:SetText(c.label)
             s.t:SetWidth(0)
-            local room = (s:GetWidth() or 0) - (num ~= "" and 18 or (sel or over) and 14 or 0)
+            local room = (s:GetWidth() or 0) - (s.key == "class" and 13 or 0) - (num ~= "" and 18 or (sel or over) and 14 or 0)
             local tw = s.t:GetStringWidth() or 0
             if tw > room then tw = math.max(8, room); s.t:SetWidth(tw) end
             s.arrow:ClearAllPoints(); s.arrow:SetPoint("LEFT", s, "LEFT", tw + (num ~= "" and 2 or 4), 0)
@@ -435,6 +435,22 @@ local function Build()
         end
         headBtns[c.key] = b
     end
+
+    -- Class: a small button in the header folds the column (the leader's icon) or unfolds it (the whole composition), 1.6.0
+    local fold = CreateFrame("Button", nil, headBtns.class)
+    fold:SetPoint("RIGHT", 1, 0); fold:SetSize(14, HEAD_H - 4); fold:SetFrameLevel(headBtns.class:GetFrameLevel() + 2)
+    fold.bg = kit:Fill(fold, C.control); fold.bg:SetPoint("TOPLEFT", 0, -3); fold.bg:SetPoint("BOTTOMRIGHT", 0, 3)
+    fold.h = kit:Fill(fold, C.dim, "OVERLAY"); fold.h:SetSize(8, 2); fold.h:SetPoint("CENTER")
+    fold.v = kit:Fill(fold, C.dim, "OVERLAY"); fold.v:SetSize(2, 8); fold.v:SetPoint("CENTER")
+    local function FoldTip(s)
+        GameTooltip:SetOwner(s, "ANCHOR_TOP")
+        GameTooltip:AddLine(ns.P().classOpen and "Show the leader's class only" or "Show the whole composition", 1, 1, 1)
+        GameTooltip:AddLine("One icon per class with its number. Also in the tooltip of each group.", 0.7, 0.7, 0.75)
+        GameTooltip:Show()
+    end
+    fold:SetScript("OnEnter", function(s) s.h:SetVertexColor(unpack(C.accent)); s.v:SetVertexColor(unpack(C.accent)); FoldTip(s) end)
+    fold:SetScript("OnLeave", function(s) s.h:SetVertexColor(unpack(C.dim)); s.v:SetVertexColor(unpack(C.dim)); GameTooltip:Hide() end)
+    fold:SetScript("OnClick", function(s) ns.P().classOpen = not ns.P().classOpen; kit:Refresh(); FoldTip(s) end)
 
     -- "Reset sort" at the right of the titles, when more than one column sorts
     local reset = CreateFrame("Button", nil, head)
@@ -487,9 +503,10 @@ local function Build()
                 local dx = math.floor(CursorX() - d.x + 0.5)
                 if dx == d.dx then return end
                 d.dx = dx
-                local new, saved = ns.DragColumn(d.cols, d.w, i, dx, d.room), ns.P().colW
+                local new, saved = ns.DragColumn(d.cols, d.w, i, dx, d.room, ns.flexKey), ns.P().colW
                 s.moved = true
-                for _, c in ipairs(d.cols) do saved[c.key] = new[c.key] end
+                for _, c in ipairs(d.cols) do if not c.fixed then saved[c.key] = new[c.key] end end
+                if ns.flexKey then saved[ns.flexKey] = new[ns.flexKey] + ns.ClassExtra(d.cols, new) end
                 Render()
             end)
         end)
@@ -560,7 +577,9 @@ local function Build()
         laidW, stale = list:GetWidth() or 900, false
         local W = laidW - 14
         vis = {}
-        for _, c in ipairs(COLS) do if pr.columns[c.key] then vis[#vis + 1] = c end end
+        for _, c in ipairs(COLS) do
+            if pr.columns[c.key] then vis[#vis + 1] = (c.key == "class" and not pr.classOpen) and ns.CLASS_FOLDED or c end
+        end
         local widths, flex = ns.FitColumns(vis, pr.colW, W - 8)
         ns.flexKey = flex
         local x = 8
@@ -576,6 +595,7 @@ local function Build()
             if i < #vis then
                 local g, L = Grip(i), layoutX[vis[i].key]
                 g:ClearAllPoints(); g:SetPoint("CENTER", head, "LEFT", L.x + L.w - 5, 0); GripLook(g); g:Show()
+                g:EnableMouse(not vis[i].fixed)       -- the folded Class column has one width: a plain line
             else grips[i]:Hide() end
         end
     end
@@ -621,6 +641,9 @@ local function Build()
         if not L then return end
         local room = L.w - 6
         local cells, hidden = ns.ClassCells(row, math.floor((room + 1) / CLASS_STEP))
+        if not ns.P().classOpen then                       -- folded: the leader's class
+            cells, hidden = { row.classes[1] and { class = row.classes[1], n = 1 } }, 0
+        end
         local size = math.min(16, RowHeight() - 2)
         local x = L.x
         for i, cell in ipairs(cells) do
@@ -660,6 +683,7 @@ local function Build()
                 b:SetPoint("LEFT", head, "LEFT", L.x, 0); b:SetWidth(math.max(10, L.w - 6)); b:Show(); b:Paint()
             else b:Hide() end
         end
+        fold.v:SetShown(not pr.classOpen)
         reset:SetShown(#ns.SortLevels() > 1)
         local fit = math.max(3, math.floor(((list:GetHeight() or 400) - HEAD_H - 2) / RH))
         offset = math.max(0, math.min(offset, #view - fit))

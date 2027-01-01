@@ -27,7 +27,7 @@ A readable Looking For Group window for WoW Forever: one compact table instead o
 
 - One line per group: **leader** (class colour, level when the game gives it), **activity**, **size** (n/5, n/40), **roles** (tank / healer / DPS counts with icons, plus free slots), **state** (Relaxed, Competitive, Full, Delisted...), **time listed**, and the **title / comment**.
 - Click a column header to sort, click again to reverse. Shift-click others to sort by up to three columns, right-click one to take it out. Ties keep the game's own order.
-- The Class column shows the class of a single player, and the composition of a group or raid: one icon per class with its number, the leader's first. Filter with `mage or priest`.
+- The Class column shows the leader's class; the + in its header shows the whole composition, one icon per class with its number. The tooltip of a group always has it. Filter with `mage or priest`.
 - Drag the border between two headers to widen a column, Comment for example. Your widths are saved; double click a border for the original ones.
 - Pick a category and one or more activities (or "activities at my level"), then press **Refresh**. Free LFG also follows the searches done in the game's own window.
 - Row height, font, font size, scale and visible columns are yours to set. Mouse wheel scrolling with a slim scroll bar. Hover a group for the full details and its members.

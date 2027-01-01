@@ -1,6 +1,8 @@
 ## Free LFG 1.6.0
 
-- **Class column**: the class of a single player, and the whole composition of a group or raid: one icon per class, with its number. The leader's class comes first. Click the header to sort by it. "+n" counts the members whose class the game does not give.
+- **Class column**: the icon of the leader's class. The + in its header shows the whole composition of each group or raid instead, one icon per class with its number. Click the header to sort by class.
+- **Tooltip of a group**: its whole composition by class. "?" counts the members whose class the game does not give.
+- **Column widths**: the room you take from a column goes to Comment, no longer to the next column.
 - **Sort by up to three columns**, like the Raids tab of Free Guild: click a header to sort by it, Shift-click another to add it, right-click to take one out. Numbers show the order, and "Reset sort" gives back the game's own.
 - **Find the classes you need**: type `mage or priest` in the filter, or `solo and (mage or priest)` for single players.
 

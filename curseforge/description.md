@@ -59,7 +59,7 @@ The game only lets an addon search when you click, so press **Refresh** for new 
 
 **1.6.0**
 
-- A Class column, to spot the classes you need
+- A Class column, to spot the classes you need, and the whole composition of a group or raid
 - Sort by up to three columns: Shift-click a header to add it
 
 **1.5.0**
