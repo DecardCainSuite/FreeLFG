@@ -11,13 +11,14 @@
 ## Gallery (title — description)
 
 1. `images/flfg_1.png` — **Free LFG** — The group finder, as a table you can read.
-2. `images/flfg_2.png` — **Every group on one screen** — Sort any column, drag a border to widen it; roles, state and age at a glance; whisper the leader in one click.
+2. `images/flfg_2.png` — **Find the players you need** — Sort by up to three columns: here groups with a comment first, then by class.
 3. `images/flfg_3.png` — **Filters you write yourself** — (heal >= 1 or tank >= 1) and dps <= 2: the table updates as you type.
 4. `images/flfg_4.png` — **Only the dungeons for your level** — Activities at your level or all of them, tick several.
 5. `images/flfg_5.png` — **Right on the game's window** — A Free LFG tab next to the game's own, with the same frame.
 6. `images/flfg_6.png` — **Make it yours** — Two message templates with your PvP rank, columns, font, scale and per-character profiles.
 7. `images/flfg_7.png` — **Groups posted in chat** — LFM and LFG messages of the public channels in one table, with the dungeon and the roles they ask for.
 8. `images/flfg_8.png` — **List your own group** — The same choices as the game's window: activities, play style, voice, roles, comment.
+9. `images/flfg_9.png` — **Who is in the group?** — Every class and its number, for a group or a full raid. (Shown third.)
 
 ---
 
@@ -30,6 +31,16 @@ The group finder as a table you can sort and filter.
 ![Typing a filter in the box above the table](https://raw.githubusercontent.com/DecardCainSuite/FreeLFG/main/curseforge/page/filter.gif)
 
 Leader, class, dungeon, roles, open spots, age and comment, one line per group. Type something like `(heal >= 1 or tank >= 1) and dps <= 2` and the table follows. Save the filters you use often.
+
+## Find the classes you need
+
+Each line shows the class of the leader. Sort by class, then Shift-click another column to sort inside it, up to three columns. Or type `mage or priest` and only these classes stay.
+
+![The list sorted by comment, then by class](https://raw.githubusercontent.com/DecardCainSuite/FreeLFG/main/curseforge/page/sort.webp)
+
+Press the **+** next to the column to see the whole group or raid, class by class. It is also in the tooltip of each group.
+
+![The classes of each group and raid](https://raw.githubusercontent.com/DecardCainSuite/FreeLFG/main/curseforge/page/classes.webp)
 
 ## Whisper in one click
 
@@ -59,8 +70,9 @@ The game only lets an addon search when you click, so press **Refresh** for new 
 
 **1.6.0**
 
-- A Class column, to spot the classes you need, and the whole composition of a group or raid
-- Sort by up to three columns: Shift-click a header to add it
+- A Class column, with the whole composition of a group or raid when you open it
+- Sort by up to three columns
+- The room you take from a column goes to the comments
 
 **1.5.0**
 

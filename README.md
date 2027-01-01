@@ -1,7 +1,7 @@
 <p align="center"><img src="curseforge/images/FreeLFG-logo-400.png" width="120" alt="Free LFG logo"></p>
 <h1 align="center">Free LFG</h1>
 <p align="center">The group finder as a compact, sortable table: leader, roles, free slots, one-click whisper from a template, and live filters you write yourself.</p>
-<p align="center"><a href="https://www.curseforge.com/wow/addons/freelfg"><b>Download on CurseForge</b></a> · version <b>1.5.1</b> · WoW Forever (1.60.1) · <code>/flfg</code></p>
+<p align="center"><a href="https://www.curseforge.com/wow/addons/freelfg"><b>Download on CurseForge</b></a> · version <b>1.6.0</b> · WoW Forever (1.60.1) · <code>/flfg</code></p>
 
 ![Free LFG](curseforge/images/flfg_1.png)
 
@@ -9,7 +9,7 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="curseforge/images/flfg_2.png" alt="Every group on one screen"><br><b>Every group on one screen</b><br><sub>Sort any column; roles, free slots, state and age at a glance; whisper the leader in one click.</sub></td>
+<td width="50%" valign="top"><img src="curseforge/images/flfg_2.png" alt="Find the players you need"><br><b>Find the players you need</b><br><sub>Sort by up to three columns: here groups with a comment first, then by class.</sub></td>
 <td width="50%" valign="top"><img src="curseforge/images/flfg_3.png" alt="Filters you write yourself"><br><b>Filters you write yourself</b><br><sub>(heal &gt;= 1 or tank &gt;= 1) and dps &lt;= 2: the table updates as you type.</sub></td>
 </tr>
 <tr>
@@ -18,6 +18,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="curseforge/images/flfg_6.png" alt="Make it yours"><br><b>Make it yours</b><br><sub>Columns, font, scale, message template and per-character profiles.</sub></td>
+<td width="50%" valign="top"><img src="curseforge/images/flfg_9.png" alt="Who is in the group?"><br><b>Who is in the group?</b><br><sub>Every class and its number, for a group or a full raid.</sub></td>
 </tr>
 </table>
 
