@@ -41,12 +41,13 @@ ns.PRESET_FILTERS = PRESET_FILTERS
 
 ns.COLUMNS = {   -- key, label, default width (0 = takes the room left), smallest width
     { key = "leader", label = "Leader", w = 140, min = 60 },
-    { key = "level", label = "Lvl", w = 36, min = 34 },
+    { key = "class", label = "Class", w = 96, min = 86 },     -- 1.6.0: one icon per member (solo: icon and name); five icons always fit
+    { key = "level", label = "Lvl", w = 42, min = 42 },
     { key = "activity", label = "Activity", w = 176, min = 70 },
-    { key = "members", label = "Size", w = 46, min = 42 },
+    { key = "members", label = "Size", w = 48, min = 46 },
     { key = "roles", label = "Roles", w = 156, min = 106 },
     { key = "state", label = "State", w = 84, min = 56 },
-    { key = "age", label = "Listed", w = 58, min = 52 },
+    { key = "age", label = "Listed", w = 58, min = 58 },
     { key = "comment", label = "Comment", w = 0, min = 80 },
     { key = "actions", label = "", w = 236, min = 164 },   -- Msg / Custom / Invite + "sent ... ago" (1.0.21; was 166)
 }
@@ -119,7 +120,7 @@ local DEFAULTS = {
     scale = 1,
     font = "ARIALN", fontSize = 12, outline = "NONE",
     rowHeight = 20,
-    columns = { leader = true, level = true, activity = true, members = true, roles = true, state = true, age = true, comment = true, actions = true },
+    columns = { leader = true, class = true, level = true, activity = true, members = true, roles = true, state = true, age = true, comment = true, actions = true },
     colW = {},                         -- column widths chosen by dragging the headers' borders; empty = the original ones
     template = ns.DEFAULT_TEMPLATE,
     templateBG = ns.DEFAULT_TEMPLATE_BG,
@@ -130,7 +131,7 @@ local DEFAULTS = {
     activitySel = {},
     filter = "",
     filters = false,                   -- list of { name, expr }; filled with the presets the first time
-    sortKey = "default", sortAsc = true,           -- "default" = the game's order
+    sort = {},                         -- { { key, asc }, ... }, the first column first; empty = the game's order (1.6.0)
     hookGame = true,
 }
 
@@ -142,6 +143,17 @@ local function Copy(v)
 end
 
 local function Prepare(p)
+    -- 1.6.0, once per profile: the single sorted column of older versions becomes the first level
+    if type(p.sort) ~= "table" then
+        p.sort = (p.sortKey and p.sortKey ~= "default") and { { key = p.sortKey, asc = p.sortAsc ~= false } } or nil
+        p.sortKey, p.sortAsc = nil, nil
+    end
+    -- 1.6.0, once per profile: the new Class column takes its room from Comment, the other chosen widths stay as they are
+    if type(p.columns) == "table" and p.columns.class == nil and type(p.colW) == "table" then
+        local flex = p.columns.comment ~= false and "comment" or "activity"
+        local had = tonumber(p.colW[flex])
+        if had then p.colW[flex] = math.max(80, had - 102) end
+    end
     -- 1.5.0, once per profile: a message the player wrote is used for battlegrounds too, as before
     if p.templateBG == nil and p.template ~= nil and p.template ~= ns.DEFAULT_TEMPLATE then p.templateBG = p.template end
     -- once: the first 1.5.0 test build (31/12/2026) stored the battleground text in both messages
@@ -517,12 +529,15 @@ local function BuildRow(id, idx)
     local m1
     r.memberInfo = {}      -- kept for the tooltip: the game does not always answer again on hover
     r.classCount, r.unknownClass = {}, 0
+    r.classes = {}         -- class of each member the game described, the leader first (Class column, 1.6.0)
     for i = 1, math.min(r.members, 40) do
         local m = MemberInfo(id, i)
         r.memberInfo[i] = m or false
         -- class counters for the filter (rogue >= 1...), 1.0.21
         local tok = m and type(m.class) == "string" and m.class:upper():gsub("[%s_]", "") or nil
-        if tok and tok ~= "" then r.classCount[tok] = (r.classCount[tok] or 0) + 1
+        if tok and tok ~= "" then
+            r.classCount[tok] = (r.classCount[tok] or 0) + 1
+            table.insert(r.classes, m.isLeader and 1 or #r.classes + 1, tok)
         else r.unknownClass = r.unknownClass + 1 end
         if m then
             if i == 1 or m.isLeader then
@@ -633,6 +648,8 @@ end
 -- ------------------------------------------------------------ filter + sort
 local SORTERS = {
     leader = function(r) return r.leader:lower() end,
+    -- the leader's class, by name; a class the game did not give comes after the others
+    class = function(r) return r.class and (r.classLoc or r.class):lower() or "~" end,
     level = function(r) return r.level or 0 end,
     activity = function(r) return (r.dungeon or ""):lower() end,
     members = function(r) return r.members end,
@@ -655,12 +672,22 @@ function ns.SetFilter(text)
     ns.filterFn, ns.filterErr, ns.filterPos, ns.filterEmpty = fn, msg, pos, empty
 end
 
-function ns.SortRows(list, key, asc)
-    local get = SORTERS[key] or SORTERS.default
+-- levels = { { key, asc }, ... }: the second column orders the rows the first one leaves equal, and so on
+function ns.SortRows(list, levels)
+    local keys = {}
+    for _, r in ipairs(list) do
+        local k = {}
+        for i, l in ipairs(levels) do k[i] = SORTERS[l.key](r) end
+        keys[r] = k
+    end
     table.sort(list, function(a, b)
-        local ka, kb = get(a), get(b)
-        if ka == kb then return a.idx < b.idx end    -- secondary order = game order, whatever the direction
-        if asc then return ka < kb else return ka > kb end
+        local ka, kb = keys[a], keys[b]
+        for i, l in ipairs(levels) do
+            if ka[i] ~= kb[i] then
+                if l.asc then return ka[i] < kb[i] else return ka[i] > kb[i] end
+            end
+        end
+        return a.idx < b.idx                         -- last: the game's order, whatever the directions
     end)
 end
 
@@ -683,13 +710,71 @@ function ns.BuildView()
             if ok then view[#view + 1] = r end
         end
     end
-    ns.SortRows(view, p.sortKey, p.sortAsc)
+    ns.SortRows(view, ns.SortLevels())
     return view
 end
 
-function ns.SetSort(key)
-    local p = ns.P()
-    if p.sortKey == key then p.sortAsc = not p.sortAsc else p.sortKey, p.sortAsc = key, true end
+-- 1.6.0: sort on up to 3 columns, with the gestures of Free Guild's Raids tab. Click = this column only (again: reverse),
+-- Shift-click = add it as the next level (again: reverse), right-click = take it out (none left = the game's order).
+ns.MAX_SORT = 3
+function ns.SortLevels()
+    local p, seen = ns.P(), {}
+    if type(p.sort) ~= "table" then p.sort = {} end
+    local i = 1
+    while p.sort[i] ~= nil do                        -- same table, cleaned in place
+        local l = p.sort[i]
+        if i <= ns.MAX_SORT and type(l) == "table" and l.key and SORTERS[l.key] and not seen[l.key] then seen[l.key] = true; i = i + 1
+        else table.remove(p.sort, i) end
+    end
+    return p.sort
+end
+function ns.SortLevel(key)          -- its place in the sort and the level itself, or nil
+    for i, l in ipairs(ns.SortLevels()) do if l.key == key then return i, l end end
+end
+-- returns false when a fourth column is refused
+function ns.SetSort(key, add)
+    local so = ns.SortLevels()
+    local _, l = ns.SortLevel(key)
+    if l and (add or #so == 1) then l.asc = not l.asc
+    elseif not add then ns.P().sort = { { key = key, asc = true } }
+    elseif #so < ns.MAX_SORT then so[#so + 1] = { key = key, asc = true }
+    else return false end
+    return true
+end
+function ns.RemoveSort(key)
+    local i = ns.SortLevel(key)
+    if i then table.remove(ns.P().sort, i) end
+end
+function ns.ResetSort() ns.P().sort = {} end
+
+-- ------------------------------------------------------------ Class column (1.6.0)
+-- What fits in `slots` icons. Returns { { class, n }, ... } and how many members are left out.
+-- One icon per member, the leader first; when they do not all fit, one icon per class with its number:
+-- the leader's class first, then the most present. A class the game did not give is a member left out.
+function ns.ClassCells(row, slots)
+    local list, out = row.classes or {}, {}
+    local hidden = row.unknownClass or 0
+    if #list + (hidden > 0 and 1 or 0) <= slots then
+        for i, c in ipairs(list) do out[i] = { class = c, n = 1 } end
+        return out, hidden
+    end
+    local order = {}
+    for c, n in pairs(row.classCount) do order[#order + 1] = { class = c, n = n } end
+    table.sort(order, function(a, b)
+        if (a.class == list[1]) ~= (b.class == list[1]) then return a.class == list[1] end
+        if a.n ~= b.n then return a.n > b.n end
+        return a.class < b.class
+    end)
+    -- a class with its number takes a slot and a half; the "+n" of the members left out takes one and a half too
+    local function size(e) return e.n > 1 and 1.5 or 1 end
+    local all = 0
+    for _, e in ipairs(order) do all = all + size(e) end
+    local room = (all + (hidden > 0 and 1.5 or 0) <= slots) and slots or slots - 1.5
+    for _, e in ipairs(order) do
+        if room >= size(e) then out[#out + 1] = e; room = room - size(e)
+        else room = 0; hidden = hidden + e.n end
+    end
+    return out, hidden
 end
 
 -- ------------------------------------------------------------ saved filters

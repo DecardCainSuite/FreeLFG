@@ -29,7 +29,7 @@ The group finder as a table you can sort and filter.
 
 ![Typing a filter in the box above the table](https://raw.githubusercontent.com/DecardCainSuite/FreeLFG/main/curseforge/page/filter.gif)
 
-Leader, dungeon, roles, open spots, age and comment, one line per group. Type something like `(heal >= 1 or tank >= 1) and dps <= 2` and the table follows. Save the filters you use often.
+Leader, class, dungeon, roles, open spots, age and comment, one line per group. Type something like `(heal >= 1 or tank >= 1) and dps <= 2` and the table follows. Save the filters you use often.
 
 ## Whisper in one click
 
@@ -56,6 +56,11 @@ The game only lets an addon search when you click, so press **Refresh** for new 
 `/flfg` opens the table.
 
 ## What's new
+
+**1.6.0**
+
+- A Class column, to spot the classes you need
+- Sort by up to three columns: Shift-click a header to add it
 
 **1.5.0**
 

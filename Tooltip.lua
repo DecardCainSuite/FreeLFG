@@ -425,6 +425,7 @@ function ns.ShowSyntaxTooltip(owner)
     -- examples
     caption("EXAMPLES")
     for _, ex in ipairs({
+        { "solo and (mage or priest)", "single mages and priests" },
         { "rogue >= 1 and healfree >= 1", "a rogue, room for a healer" },
         { "(heal >= 1 or tank >= 1) and dps <= 2", "a tank or a healer, few DPS" },
         { "tankfree and not delisted", "a tank slot, still listed" },

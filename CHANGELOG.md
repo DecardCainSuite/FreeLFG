@@ -1,3 +1,9 @@
+## Free LFG 1.6.0
+
+- **Class column**: the class of a single player (icon and name), and one icon per member for a group, the leader first. In a raid, one icon per class with its number, and "+n" for the members who do not fit. Click its header to sort by the leader's class.
+- **Sort by up to three columns**, like the Raids tab of Free Guild: click a header to sort by it, Shift-click another to add it, right-click to take one out. Numbers show the order, and "Reset sort" gives back the game's own.
+- **Find the classes you need**: type `mage or priest` in the filter, or `solo and (mage or priest)` for single players.
+
 ## Free LFG 1.5.1
 
 - **New icon**: the whole Free suite has new icons, one object per addon in the same colours, easier to tell apart in the AddOns list and in Free Hub.

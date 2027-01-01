@@ -67,6 +67,8 @@ end
 local ROLE_ATLAS = { TANK = "roleicon-tiny-tank", HEALER = "roleicon-tiny-healer", DAMAGER = "roleicon-tiny-dps" }
 local ROLE_COORDS = { TANK = { 0, 19 / 64, 22 / 64, 41 / 64 }, HEALER = { 20 / 64, 39 / 64, 1 / 64, 20 / 64 }, DAMAGER = { 20 / 64, 39 / 64, 22 / 64, 41 / 64 } }
 local ROLE_COLOR = { TANK = { 0.45, 0.68, 1 }, HEALER = { 0.45, 0.90, 0.50 }, DAMAGER = { 1, 0.50, 0.42 } }
+local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
+local CLASS_STEP = 16           -- room of one class icon in the Class column
 local function RoleIcon(tex, role)
     local hasAtlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(ROLE_ATLAS[role])
     if hasAtlas and tex.SetAtlas then
@@ -387,16 +389,19 @@ local function Build()
         b.line:SetPoint("BOTTOMLEFT", -5, -1); b.line:SetPoint("BOTTOMRIGHT", 0, -1)
         b.arrow = b:CreateTexture(nil, "OVERLAY"); b.arrow:SetSize(10, 10); b.arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
         b.arrow:SetDesaturated(true); b.arrow:Hide()
+        b.num = kit:Text(b, 10, C.accent)               -- place in the sort, when several columns sort
         b.Paint = function(s)
-            local pr = ns.P()
-            local sel, over = pr.sortKey == s.key, s.over and s.key ~= "actions"
-            local up = not sel or pr.sortAsc
+            local place, level = ns.SortLevel(s.key)
+            local sel, over = place ~= nil, s.over and s.key ~= "actions"
+            local up = not sel or level.asc
+            local num = sel and #ns.SortLevels() > 1 and tostring(place) or ""
             s.t:SetText(c.label)
             s.t:SetWidth(0)
-            local room = (s:GetWidth() or 0) - ((sel or over) and 14 or 0)
+            local room = (s:GetWidth() or 0) - (num ~= "" and 18 or (sel or over) and 14 or 0)
             local tw = s.t:GetStringWidth() or 0
             if tw > room then tw = math.max(8, room); s.t:SetWidth(tw) end
-            s.arrow:ClearAllPoints(); s.arrow:SetPoint("LEFT", s, "LEFT", tw + 4, 0)
+            s.arrow:ClearAllPoints(); s.arrow:SetPoint("LEFT", s, "LEFT", tw + (num ~= "" and 2 or 4), 0)
+            s.num:ClearAllPoints(); s.num:SetPoint("LEFT", s, "LEFT", tw + 12, 0); s.num:SetText(num)
             s.t:SetTextColor(unpack((sel and C.accent) or (over and C.text) or C.dim))
             s.arrow:SetShown(sel or over or false)
             s.arrow:SetTexCoord(0, 0.5, up and 1 or 0, up and 0 or 1)      -- the picture points down
@@ -404,17 +409,40 @@ local function Build()
             s.line:SetShown(sel); s.hl:SetShown(over or false)
         end
         if c.key ~= "actions" then
-            b:SetScript("OnClick", function() ns.SetSort(c.key); offset = 0; kit:Refresh() end)
+            b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+            b:SetScript("OnClick", function(_, button)
+                if button == "RightButton" then ns.RemoveSort(c.key)
+                elseif not ns.SetSort(c.key, IsShiftKeyDown()) then
+                    Status("The list sorts on " .. ns.MAX_SORT .. " columns at most: right-click one to remove it.", true)
+                    return
+                end
+                offset = 0; kit:Refresh()
+            end)
             b:SetScript("OnEnter", function(s)
                 s.over = true; s:Paint()
                 GameTooltip:SetOwner(s, "ANCHOR_TOP")
-                GameTooltip:AddLine(ns.P().sortKey == c.key and "Click to reverse the order" or ("Click to sort by " .. c.label:lower()), 0.85, 0.85, 0.9)
+                GameTooltip:AddLine("Sort by " .. c.label, 1, 1, 1)
+                GameTooltip:AddLine("Click: sort by this column (again: reverse)", 0.7, 0.7, 0.75)
+                GameTooltip:AddLine("Shift-click: add as the next sort (up to " .. ns.MAX_SORT .. ")", 0.7, 0.7, 0.75)
+                GameTooltip:AddLine("Right-click: remove from the sort", 0.7, 0.7, 0.75)
+                if c.key == "class" then
+                    GameTooltip:AddLine("Groups: the leader's class comes first, and is the one sorted.", 0.7, 0.7, 0.75)
+                    GameTooltip:AddLine("To keep some classes only, type in the filter: mage or priest", 0.55, 0.75, 0.55)
+                end
                 GameTooltip:Show()
             end)
             b:SetScript("OnLeave", function(s) s.over = false; s:Paint(); GameTooltip:Hide() end)
         end
         headBtns[c.key] = b
     end
+
+    -- "Reset sort" at the right of the titles, when more than one column sorts
+    local reset = CreateFrame("Button", nil, head)
+    reset:SetPoint("RIGHT", -8, 0); reset:SetSize(60, HEAD_H - 2); reset:SetFrameLevel(head:GetFrameLevel() + 12)
+    reset.t = kit:Text(reset, 11, C.muted); reset.t:SetPoint("RIGHT"); reset.t:SetText("Reset sort")
+    reset:SetScript("OnEnter", function(s) s.t:SetTextColor(unpack(C.accent)) end)
+    reset:SetScript("OnLeave", function(s) s.t:SetTextColor(unpack(C.muted)) end)
+    reset:SetScript("OnClick", function() ns.ResetSort(); offset = 0; kit:Refresh() end)
 
     -- 1.5.0: a grip on the border between two headers. Drag = column widths, double click = the original widths.
     -- It sits above the headers, so a drag never sorts.
@@ -489,9 +517,11 @@ local function Build()
         r.hl = kit:Fill(r, { 1, 1, 1, 0.06 }, "ARTWORK", 1); r.hl:SetAllPoints(); r.hl:Hide()
         r.c = {}
         for _, col in ipairs(COLS) do
-            if col.key ~= "actions" and col.key ~= "roles" then r.c[col.key] = TText(r, 0, C.text) end
+            if col.key ~= "actions" and col.key ~= "roles" and col.key ~= "class" then r.c[col.key] = TText(r, 0, C.text) end
         end
         r.c.level:SetJustifyH("CENTER"); r.c.members:SetJustifyH("CENTER")
+        -- class: icons made when needed, the class name of a solo player, "+n" for the members without an icon
+        r.cls, r.clsText = {}, TText(r, 0, C.text)
         -- roles: icon + count for tank / healer / dps, then the free slots
         r.role = {}
         for _, role in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
@@ -574,7 +604,7 @@ local function Build()
             end
         end
         r.free:ClearAllPoints(); r.free:SetShown(L and true or false)
-        if L then r.free:SetPoint("LEFT", rx + 108, 0); r.free:SetWidth(math.max(10, L.w - 114)); r.free:SetShown(L.w >= 130) end
+        if L then r.free:SetPoint("LEFT", rx + 108, 0); r.free:SetWidth(math.max(10, L.w - 114)); r.free:SetShown(L.w >= 144) end
         local A = layoutX.actions
         r.msg:SetHeight(math.max(12, RH - 4)); r.cus:SetHeight(math.max(12, RH - 4)); r.inv:SetHeight(math.max(12, RH - 4))
         r.msg:ClearAllPoints(); r.cus:ClearAllPoints(); r.inv:ClearAllPoints()
@@ -582,6 +612,40 @@ local function Build()
         if A then r.msg:SetPoint("LEFT", A.x, 0); r.cus:SetPoint("LEFT", A.x + 48, 0); r.inv:SetPoint("LEFT", A.x + 108, 0) end
         r.sent:ClearAllPoints(); r.sent:SetShown(A and A.w >= 200 or false)
         if A then r.sent:SetPoint("LEFT", A.x + 168, 0); r.sent:SetWidth(math.max(10, A.w - 172)) end
+    end
+
+    local function DrawClass(r, row)
+        local L = layoutX.class
+        for _, e in ipairs(r.cls) do e.icon:Hide(); e.n:Hide() end
+        r.clsText:SetShown(L and true or false)
+        if not L then return end
+        local room = L.w - 6
+        local cells, hidden = ns.ClassCells(row, math.floor((room + 2) / CLASS_STEP * 2) / 2)
+        local x = L.x
+        for i, cell in ipairs(cells) do
+            local e = r.cls[i]
+            if not e then
+                e = { icon = r:CreateTexture(nil, "ARTWORK"), n = TText(r, -2, C.text) }
+                e.icon:SetSize(14, 14); e.icon:SetTexture(CLASS_ICONS)
+                r.cls[i] = e
+            end
+            local tc = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[cell.class]
+            e.icon:ClearAllPoints(); e.icon:SetPoint("LEFT", x, 0)
+            if tc then e.icon:SetTexCoord(unpack(tc)) end
+            e.icon:SetShown(tc and true or false)
+            x = x + CLASS_STEP
+            if cell.n > 1 then
+                e.n:ClearAllPoints(); e.n:SetPoint("LEFT", x - 1, 0); e.n:SetText(tostring(cell.n)); e.n:Show()
+                x = x + CLASS_STEP / 2
+            end
+        end
+        local text, color = "", C.muted
+        if row.solo and cells[1] then
+            text, color = row.classLoc or "", { ns.ClassColor(cells[1].class) }
+        elseif #cells == 0 then text = "?"                 -- the game gave no class at all
+        elseif hidden > 0 then text = "+" .. hidden end
+        r.clsText:ClearAllPoints(); r.clsText:SetPoint("LEFT", x + 1, 0)
+        r.clsText:SetWidth(math.max(8, L.x + room - x)); r.clsText:SetText(text); r.clsText:SetTextColor(unpack(color))
     end
 
     local empty = kit:Text(list, 13, C.muted); empty:SetPoint("CENTER", 0, -10)
@@ -601,6 +665,7 @@ local function Build()
                 b:SetPoint("LEFT", head, "LEFT", L.x, 0); b:SetWidth(math.max(10, L.w - 6)); b:Show(); b:Paint()
             else b:Hide() end
         end
+        reset:SetShown(#ns.SortLevels() > 1)
         local fit = math.max(3, math.floor(((list:GetHeight() or 400) - HEAD_H - 2) / RH))
         offset = math.max(0, math.min(offset, #view - fit))
         local nShow = math.min(fit, 120)
@@ -612,6 +677,7 @@ local function Build()
                 PlaceRow(r, i, RH)
                 local lr, lg, lb = ns.ClassColor(row.class)
                 r.c.leader:SetText(row.leader); r.c.leader:SetTextColor(lr, lg, lb)
+                DrawClass(r, row)
                 r.c.level:SetText(row.level and tostring(row.level) or "-"); r.c.level:SetTextColor(unpack(C.dim))
                 r.c.activity:SetText(row.dungeon or "?"); r.c.activity:SetTextColor(unpack(C.text))
                 r.c.members:SetText(row.members .. "/" .. row.maxMembers)
@@ -771,8 +837,9 @@ local function Build()
     c:Section("Columns")
     for _, col in ipairs(COLS) do
         c:Switch((col.key == "actions") and "Actions (Msg, Custom, Invite)" or ((col.key == "level") and "Leader level" or col.label),
-            function() return P().columns[col.key] end, function(v) P().columns[col.key] = v; kit:Refresh() end)
+            function() return P().columns[col.key] end, function(v) P().columns[col.key] = v; if not v then ns.RemoveSort(col.key) end; kit:Refresh() end)
     end
+    c:Hint("Sort: click a header. Shift-click others to sort by up to three columns, right-click one to take it out.")
     c:ButtonRow("Widths", { { "Original column widths", function() P().colW = {}; kit:Refresh() end, false, 200 } })
     c:Hint("Drag the border between two column headers to change the widths. Comment takes the room left by the others.")
     c:Section("Saved filters")
