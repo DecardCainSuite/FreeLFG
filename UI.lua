@@ -395,13 +395,20 @@ local function Build()
             local sel, over = place ~= nil, s.over and s.key ~= "actions"
             local up = not sel or level.asc
             local num = sel and #ns.SortLevels() > 1 and tostring(place) or ""
+            local icon = s.key == "class" and not ns.P().classOpen          -- folded Class: one icon wide
             s.t:SetText(c.label)
             s.t:SetWidth(0)
-            local room = (s:GetWidth() or 0) - (s.key == "class" and 13 or 0) - (num ~= "" and 18 or (sel or over) and 14 or 0)
+            local room = (s:GetWidth() or 0) - (s == ns.foldOn and 13 or 0) - (num ~= "" and 18 or (sel or over) and 14 or 0)
             local tw = s.t:GetStringWidth() or 0
             if tw > room then tw = math.max(8, room); s.t:SetWidth(tw) end
             s.arrow:ClearAllPoints(); s.arrow:SetPoint("LEFT", s, "LEFT", tw + (num ~= "" and 2 or 4), 0)
             s.num:ClearAllPoints(); s.num:SetPoint("LEFT", s, "LEFT", tw + 12, 0); s.num:SetText(num)
+            s.t:ClearAllPoints(); s.t:SetPoint("LEFT", icon and 4 or 0, 0)
+            if icon then                                    -- "C", or the sort arrow (and its number) in its place
+                s.t:SetText((sel or over) and "" or "C"); s.t:SetWidth(0)
+                s.arrow:ClearAllPoints(); s.arrow:SetPoint("LEFT", s, "LEFT", num ~= "" and 0 or 3, 0)
+                s.num:ClearAllPoints(); s.num:SetPoint("LEFT", s, "LEFT", 10, 0)
+            end
             s.t:SetTextColor(unpack((sel and C.accent) or (over and C.text) or C.dim))
             s.arrow:SetShown(sel or over or false)
             s.arrow:SetTexCoord(0, 0.5, up and 1 or 0, up and 0 or 1)      -- the picture points down
@@ -436,15 +443,24 @@ local function Build()
         headBtns[c.key] = b
     end
 
-    -- Class: a small button in the header folds the column (the leader's icon) or unfolds it (the whole composition), 1.6.0
+    -- Class: a small button folds the column (the leader's icon) or unfolds it (the whole composition), 1.6.0. Unfolded, it is
+    -- at the end of the Class header; folded, that header is one icon wide: the button is beside it, at the end of Leader
     local fold = CreateFrame("Button", nil, headBtns.class)
-    fold:SetPoint("RIGHT", 1, 0); fold:SetSize(14, HEAD_H - 4); fold:SetFrameLevel(headBtns.class:GetFrameLevel() + 2)
+    fold:SetSize(14, HEAD_H - 4)
+    local function PlaceFold()
+        local pr = ns.P()
+        ns.foldOn = (pr.classOpen or not pr.columns.leader) and headBtns.class or headBtns.leader
+        fold:SetParent(ns.foldOn); fold:SetFrameLevel(ns.foldOn:GetFrameLevel() + 2)
+        fold:ClearAllPoints(); fold:SetPoint("RIGHT", ns.foldOn, "RIGHT", 1, 0)
+        fold:SetShown(pr.columns.class and true or false)
+        fold.v:SetShown(not pr.classOpen)
+    end
     fold.bg = kit:Fill(fold, C.control); fold.bg:SetPoint("TOPLEFT", 0, -3); fold.bg:SetPoint("BOTTOMRIGHT", 0, 3)
     fold.h = kit:Fill(fold, C.dim, "OVERLAY"); fold.h:SetSize(8, 2); fold.h:SetPoint("CENTER")
     fold.v = kit:Fill(fold, C.dim, "OVERLAY"); fold.v:SetSize(2, 8); fold.v:SetPoint("CENTER")
     local function FoldTip(s)
         GameTooltip:SetOwner(s, "ANCHOR_TOP")
-        GameTooltip:AddLine(ns.P().classOpen and "Show the leader's class only" or "Show the whole composition", 1, 1, 1)
+        GameTooltip:AddLine(ns.P().classOpen and "Class: show the leader's icon only" or "Class: show the whole composition", 1, 1, 1)
         GameTooltip:AddLine("One icon per class with its number. Also in the tooltip of each group.", 0.7, 0.7, 0.75)
         GameTooltip:Show()
     end
@@ -577,6 +593,8 @@ local function Build()
         laidW, stale = list:GetWidth() or 900, false
         local W = laidW - 14
         vis = {}
+        local one = pr.columns.leader and 26 or 42          -- one icon; no Leader column: the + button needs room too
+        ns.CLASS_FOLDED.w, ns.CLASS_FOLDED.min, ns.CLASS_FOLDED.keep = one, one, one
         for _, c in ipairs(COLS) do
             if pr.columns[c.key] then vis[#vis + 1] = (c.key == "class" and not pr.classOpen) and ns.CLASS_FOLDED or c end
         end
@@ -675,6 +693,7 @@ local function Build()
         Layout()
         local view = ns.BuildView()
         -- header
+        PlaceFold()
         for _, c in ipairs(COLS) do
             local b = headBtns[c.key]
             local L = layoutX[c.key]
@@ -683,7 +702,6 @@ local function Build()
                 b:SetPoint("LEFT", head, "LEFT", L.x, 0); b:SetWidth(math.max(10, L.w - 6)); b:Show(); b:Paint()
             else b:Hide() end
         end
-        fold.v:SetShown(not pr.classOpen)
         reset:SetShown(#ns.SortLevels() > 1)
         local fit = math.max(3, math.floor(((list:GetHeight() or 400) - HEAD_H - 2) / RH))
         offset = math.max(0, math.min(offset, #view - fit))

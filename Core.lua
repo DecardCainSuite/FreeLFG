@@ -59,7 +59,7 @@ ns.DEFAULT_TEMPLATE_BG = "{class} {pvprank} LFG {dungeon}"
 -- 1.5.0: column widths. The table always fills its width: Comment (else Activity) takes the room left by the others.
 -- keep (Class): a narrow table does not take it below this width, only the player can, by dragging.
 -- fixed (Class folded): always its own width. Unfolded, Class takes its room from the flexible column, whose saved width is the folded one.
-ns.CLASS_FOLDED = { key = "class", label = "Class", w = 66, min = 66, keep = 66, fixed = true }
+ns.CLASS_FOLDED = { key = "class", label = "Class", w = 26, min = 26, keep = 26, fixed = true }     -- one icon
 function ns.ClassExtra(cols, widths)      -- room the unfolded Class column takes on top of the folded one
     for _, c in ipairs(cols) do
         if c.key == "class" and not c.fixed then return math.max(0, (tonumber(widths and widths.class) or c.w) - ns.CLASS_FOLDED.w) end
@@ -174,7 +174,7 @@ local function Prepare(p)
         if p.columns.class == nil then
             local flex = p.columns.comment ~= false and "comment" or "activity"
             local had = tonumber(p.colW[flex])
-            if had then p.colW[flex] = math.max(80, had - 72) end
+            if had then p.colW[flex] = math.max(80, had - 32) end
         else                            -- test builds of 01/01/2027: narrowing Class made Lvl very wide
             p.colW.class, p.colW.level, p.classFixed = nil, nil, nil
         end
