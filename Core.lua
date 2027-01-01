@@ -41,7 +41,7 @@ ns.PRESET_FILTERS = PRESET_FILTERS
 
 ns.COLUMNS = {   -- key, label, default width (0 = takes the room left), smallest width
     { key = "leader", label = "Leader", w = 140, min = 60 },
-    { key = "class", label = "Class", w = 96, min = 86 },     -- 1.6.0: one icon per member (solo: icon and name); five icons always fit
+    { key = "class", label = "Class", w = 186, min = 66, keep = 186 },   -- 1.6.0: one icon per class with its number; 186 = nine classes
     { key = "level", label = "Lvl", w = 42, min = 42 },
     { key = "activity", label = "Activity", w = 176, min = 70 },
     { key = "members", label = "Size", w = 48, min = 46 },
@@ -57,16 +57,18 @@ ns.DEFAULT_TEMPLATE = "{class} {level} LFG {dungeon}"
 ns.DEFAULT_TEMPLATE_BG = "{class} {pvprank} LFG {dungeon}"
 
 -- 1.5.0: column widths. The table always fills its width: Comment (else Activity) takes the room left by the others.
+-- keep (Class): a narrow table does not take it below this width, only the player can, by dragging.
 -- cols = the visible columns, saved = { key = width } chosen by the player, W = the room. Returns { key = width } and the flexible key.
 function ns.FitColumns(cols, saved, W)
     local w, sum, slack, flex = {}, 0, 0, nil
+    local function low(c) return c.keep and c ~= flex and math.min(w[c.key], c.keep) or c.min end
     for _, c in ipairs(cols) do
         if c.key == "comment" or (c.key == "activity" and not flex) then flex = c end
     end
     for _, c in ipairs(cols) do
         if c ~= flex then
             w[c.key] = math.max(c.min, tonumber(saved and saved[c.key]) or c.w)
-            sum, slack = sum + w[c.key], slack + w[c.key] - c.min
+            sum, slack = sum + w[c.key], slack + w[c.key] - low(c)
         end
     end
     -- widths chosen by the player (the flexible column too): a window too small for them narrows every column alike,
@@ -77,7 +79,8 @@ function ns.FitColumns(cols, saved, W)
         local all, room = slack + own - flex.min, W - (sum - slack) - flex.min
         if all > 0 and room >= 0 and room < all then
             for _, c in ipairs(cols) do
-                w[c.key] = c.min + ((c == flex and own or w[c.key]) - c.min) * room / all
+                local least = low(c)
+                w[c.key] = least + ((c == flex and own or w[c.key]) - least) * room / all
             end
             return w, flex.key
         end
@@ -88,7 +91,7 @@ function ns.FitColumns(cols, saved, W)
         local part = math.min(1, lack / slack)
         for _, c in ipairs(cols) do
             if c ~= flex then
-                local cut = (w[c.key] - c.min) * part
+                local cut = (w[c.key] - low(c)) * part
                 w[c.key], sum = w[c.key] - cut, sum - cut
             end
         end
@@ -148,11 +151,16 @@ local function Prepare(p)
         p.sort = (p.sortKey and p.sortKey ~= "default") and { { key = p.sortKey, asc = p.sortAsc ~= false } } or nil
         p.sortKey, p.sortAsc = nil, nil
     end
-    -- 1.6.0, once per profile: the new Class column takes its room from Comment, the other chosen widths stay as they are
-    if type(p.columns) == "table" and p.columns.class == nil and type(p.colW) == "table" then
-        local flex = p.columns.comment ~= false and "comment" or "activity"
-        local had = tonumber(p.colW[flex])
-        if had then p.colW[flex] = math.max(80, had - 102) end
+    -- 1.6.0, once per profile: the Class column takes its room from Comment, the other chosen widths stay as they are
+    -- (before = its width in the first 1.6.0 test build, 01/01/2027)
+    if not p.classFixed then
+        if type(p.columns) == "table" and type(p.colW) == "table" then
+            local flex = p.columns.comment ~= false and "comment" or "activity"
+            local had, before = tonumber(p.colW[flex]), p.columns.class ~= nil and (tonumber(p.colW.class) or 96) or 0
+            if had then p.colW[flex] = math.max(80, had - math.max(0, 192 - before)) end
+            p.colW.class = nil
+        end
+        p.classFixed = true
     end
     -- 1.5.0, once per profile: a message the player wrote is used for battlegrounds too, as before
     if p.templateBG == nil and p.template ~= nil and p.template ~= ns.DEFAULT_TEMPLATE then p.templateBG = p.template end
@@ -748,31 +756,19 @@ end
 function ns.ResetSort() ns.P().sort = {} end
 
 -- ------------------------------------------------------------ Class column (1.6.0)
--- What fits in `slots` icons. Returns { { class, n }, ... } and how many members are left out.
--- One icon per member, the leader first; when they do not all fit, one icon per class with its number:
--- the leader's class first, then the most present. A class the game did not give is a member left out.
+-- The composition of the group, in at most `slots` icons: { { class, n }, ... } and how many members are left out.
+-- The leader's class first (the one sorted), then the most present. Left out: the classes that do not fit ("+n" takes
+-- one slot) and the members whose class the game did not give.
 function ns.ClassCells(row, slots)
-    local list, out = row.classes or {}, {}
-    local hidden = row.unknownClass or 0
-    if #list + (hidden > 0 and 1 or 0) <= slots then
-        for i, c in ipairs(list) do out[i] = { class = c, n = 1 } end
-        return out, hidden
-    end
-    local order = {}
-    for c, n in pairs(row.classCount) do order[#order + 1] = { class = c, n = n } end
-    table.sort(order, function(a, b)
-        if (a.class == list[1]) ~= (b.class == list[1]) then return a.class == list[1] end
+    local out, hidden, first = {}, row.unknownClass or 0, row.classes and row.classes[1]
+    for c, n in pairs(row.classCount or {}) do out[#out + 1] = { class = c, n = n } end
+    table.sort(out, function(a, b)
+        if (a.class == first) ~= (b.class == first) then return a.class == first end
         if a.n ~= b.n then return a.n > b.n end
         return a.class < b.class
     end)
-    -- a class with its number takes a slot and a half; the "+n" of the members left out takes one and a half too
-    local function size(e) return e.n > 1 and 1.5 or 1 end
-    local all = 0
-    for _, e in ipairs(order) do all = all + size(e) end
-    local room = (all + (hidden > 0 and 1.5 or 0) <= slots) and slots or slots - 1.5
-    for _, e in ipairs(order) do
-        if room >= size(e) then out[#out + 1] = e; room = room - size(e)
-        else room = 0; hidden = hidden + e.n end
+    if #out + (hidden > 0 and 1 or 0) > slots then
+        while #out > math.max(1, slots - 1) do hidden = hidden + table.remove(out).n end
     end
     return out, hidden
 end

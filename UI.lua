@@ -68,7 +68,7 @@ local ROLE_ATLAS = { TANK = "roleicon-tiny-tank", HEALER = "roleicon-tiny-healer
 local ROLE_COORDS = { TANK = { 0, 19 / 64, 22 / 64, 41 / 64 }, HEALER = { 20 / 64, 39 / 64, 1 / 64, 20 / 64 }, DAMAGER = { 20 / 64, 39 / 64, 22 / 64, 41 / 64 } }
 local ROLE_COLOR = { TANK = { 0.45, 0.68, 1 }, HEALER = { 0.45, 0.90, 0.50 }, DAMAGER = { 1, 0.50, 0.42 } }
 local CLASS_ICONS = "Interface\\TargetingFrame\\UI-Classes-Circles"
-local CLASS_STEP = 16           -- room of one class icon in the Class column
+local CLASS_STEP = 20           -- room of one class icon in the Class column
 local function RoleIcon(tex, role)
     local hasAtlas = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(ROLE_ATLAS[role])
     if hasAtlas and tex.SetAtlas then
@@ -426,7 +426,7 @@ local function Build()
                 GameTooltip:AddLine("Shift-click: add as the next sort (up to " .. ns.MAX_SORT .. ")", 0.7, 0.7, 0.75)
                 GameTooltip:AddLine("Right-click: remove from the sort", 0.7, 0.7, 0.75)
                 if c.key == "class" then
-                    GameTooltip:AddLine("Groups: the leader's class comes first, and is the one sorted.", 0.7, 0.7, 0.75)
+                    GameTooltip:AddLine("The leader's class comes first, and is the one sorted.", 0.7, 0.7, 0.75)
                     GameTooltip:AddLine("To keep some classes only, type in the filter: mage or priest", 0.55, 0.75, 0.55)
                 end
                 GameTooltip:Show()
@@ -520,8 +520,8 @@ local function Build()
             if col.key ~= "actions" and col.key ~= "roles" and col.key ~= "class" then r.c[col.key] = TText(r, 0, C.text) end
         end
         r.c.level:SetJustifyH("CENTER"); r.c.members:SetJustifyH("CENTER")
-        -- class: icons made when needed, the class name of a solo player, "+n" for the members without an icon
-        r.cls, r.clsText = {}, TText(r, 0, C.text)
+        -- class: icons made when needed, their number in the corner, "+n" for the members without an icon
+        r.cls, r.clsText = {}, TText(r, 0, C.muted)
         -- roles: icon + count for tank / healer / dps, then the free slots
         r.role = {}
         for _, role in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
@@ -620,32 +620,27 @@ local function Build()
         r.clsText:SetShown(L and true or false)
         if not L then return end
         local room = L.w - 6
-        local cells, hidden = ns.ClassCells(row, math.floor((room + 2) / CLASS_STEP * 2) / 2)
+        local cells, hidden = ns.ClassCells(row, math.floor((room + 1) / CLASS_STEP))
+        local size = math.min(16, RowHeight() - 2)
         local x = L.x
         for i, cell in ipairs(cells) do
             local e = r.cls[i]
             if not e then
-                e = { icon = r:CreateTexture(nil, "ARTWORK"), n = TText(r, -2, C.text) }
-                e.icon:SetSize(14, 14); e.icon:SetTexture(CLASS_ICONS)
+                e = { icon = r:CreateTexture(nil, "ARTWORK"), n = r:CreateFontString(nil, "OVERLAY") }
+                e.icon:SetTexture(CLASS_ICONS)
+                e.n:SetFont("Fonts\\ARIALN.TTF", 11, "OUTLINE"); e.n:SetTextColor(1, 1, 1)
+                e.n:SetPoint("BOTTOMRIGHT", e.icon, "BOTTOMRIGHT", 3, -3)
                 r.cls[i] = e
             end
             local tc = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[cell.class]
-            e.icon:ClearAllPoints(); e.icon:SetPoint("LEFT", x, 0)
+            e.icon:SetSize(size, size); e.icon:ClearAllPoints(); e.icon:SetPoint("LEFT", x, 0)
             if tc then e.icon:SetTexCoord(unpack(tc)) end
             e.icon:SetShown(tc and true or false)
+            if cell.n > 1 then e.n:SetText(tostring(cell.n)); e.n:Show() end
             x = x + CLASS_STEP
-            if cell.n > 1 then
-                e.n:ClearAllPoints(); e.n:SetPoint("LEFT", x - 1, 0); e.n:SetText(tostring(cell.n)); e.n:Show()
-                x = x + CLASS_STEP / 2
-            end
         end
-        local text, color = "", C.muted
-        if row.solo and cells[1] then
-            text, color = row.classLoc or "", { ns.ClassColor(cells[1].class) }
-        elseif #cells == 0 then text = "?"                 -- the game gave no class at all
-        elseif hidden > 0 then text = "+" .. hidden end
-        r.clsText:ClearAllPoints(); r.clsText:SetPoint("LEFT", x + 1, 0)
-        r.clsText:SetWidth(math.max(8, L.x + room - x)); r.clsText:SetText(text); r.clsText:SetTextColor(unpack(color))
+        r.clsText:ClearAllPoints(); r.clsText:SetPoint("LEFT", x + 1, 0); r.clsText:SetWidth(math.max(8, L.x + room - x))
+        r.clsText:SetText((#cells == 0 and "?") or (hidden > 0 and "+" .. hidden) or "")     -- "?": the game gave no class at all
     end
 
     local empty = kit:Text(list, 13, C.muted); empty:SetPoint("CENTER", 0, -10)
